@@ -33,7 +33,7 @@ ${table}
 - \`pace.csv\`: average lap and average time through each corner in seconds, over dry laps without a stop, a safety car or a mistake.
 - \`laps-*.csv\`: every lap of your cars. Temperatures in °C, \`wear\` (worst tyre), \`engineHealth\`, \`pads\`, \`damage\` and \`floor\` in percent; \`frontTemp\` and \`rearTemp\` are tyres at the line, \`enginePeak\` and \`brakePeak\` the highest in that lap; \`mistakes\`, \`warnings\` and \`stops\` count up through the race. Then the time through each corner.
 - \`opponents-*.csv\`: every lap of your opponents, as the timing screen showed it.
-- \`said.csv\`: everything your script said.
+- \`events.csv\`: what happened to your cars in each race: stops, passes, contacts, slips, penalties.
 
 Every race was a different weekend, with its own differences from the simulator. Nobody is told what they were.
 `);
