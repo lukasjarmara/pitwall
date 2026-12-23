@@ -13,7 +13,7 @@ export function qualify({ track, cars, seed, day, rain, start }) {
       ...c, memory: {}, practised: { left: PRACTICE, run: 0 }, ...(cls === 'gt3' ? { driver: 'bronze' } : {}),
       script: { name: c.script.name, development: c.script.development, prepare: b => plans[k] = c.script.qualify?.(b) ?? {}, drive: s => { const { pit, ...x } = (typeof plans[k].controls === 'function' ? plans[k].controls(s) : plans[k].controls) ?? {}; return x; } },
     }));
-    const race = new Race({ track, cars: entries, minutes: QUALIFYING, seed: hash(seed, 'qualifying', cls), day, weather, crew: true, session: 'qualifying', quiet: true, onLap(c) { if (c.warnings === warned[c.i] && !(best[c.i] <= c.last && best[c.i])) best[c.i] = c.last; warned[c.i] = c.warnings; } });
+    const race = new Race({ track, cars: entries, minutes: QUALIFYING, seed: hash(seed, 'qualifying', cls), day, weather, crew: true, session: 'qualifying', quiet: true, onCorner(c) { if (c.lap < 1) warned[c.i] = c.warnings; }, onLap(c) { if (c.warnings === warned[c.i] && !(best[c.i] <= c.last && best[c.i])) best[c.i] = c.last; warned[c.i] = c.warnings; } });
     // They leave the garage one after the other on cold tyres. The first full lap is the first that counts.
     race.cars.forEach((c, k) => { c.write('d', [-20 - k * race.L / field.length]); c.write('T', Array(4).fill(weather.airAt(0))); }); race.run();
     const order = field.map((x, k) => k).sort((a, b) => (best[a] ?? 1e9) - (best[b] ?? 1e9) || a - b);

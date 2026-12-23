@@ -44,3 +44,12 @@ test('a crash in practice brings out no safety car', () => {
   for (let seed = 0; seed < 40; seed++) { const r = new Race({ track: T, laps: 8, seed, quiet: true, rain: 0, air: 20, cars: [{ name: 'x', script: { drive(s) { seen += s.safetyCar; hurt = Math.max(hurt, s.damage); return { corner: 100, brake: 100, exit: 100, limits: 100 }; } } }] }); r.run(); }
   assert.ok(hurt > 0); assert.equal(seen, 0);
 });
+test('a warning on the way out of the garage does not cost the first lap', () => {
+  // wide on the way out, quick on the first lap and slow after it: the best lap must be that first one
+  let kept = 0;
+  for (let seed = 0; seed < 12; seed++) {
+    const seen = {}, cars = Array.from({ length: 8 }, (_, i) => ({ name: 'c' + i, class: 'hypercar', script: { qualify: () => ({ fuel: 30, controls: s => { if (s.lap >= 1) seen[i] ??= s.warnings; return s.lap < 2 ? { ...calm, limits: s.lap < 1 ? 100 : 0 } : { corner: 20, brake: 20, exit: 20, engine: 20, limits: 0 }; } }), drive: () => calm } }));
+    const { times } = qualify({ track: T, cars, seed, rain: 0, start: 13 }); kept += times.hypercar.filter(x => seen[x.name.slice(1)] && x.best < 131).length;
+  }
+  assert.ok(kept > 12, `${kept}`);
+});
