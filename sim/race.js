@@ -132,8 +132,14 @@ export class Race {
       engineTemp: Math.round(c.Teng), engineHealth: share(c.engine), brakeTemp: c.Tbrk.map(Math.round), pads: share(c.pads), damage: share(c.damage), floor: share(c.floor),
       balance: tenth(c.balanceNow * 100), warnings: c.warnings, penalty: c.penalty, stops: c.stops, setup: c.setup, controls: c.ctl,
       wet: this.wet.map(x => +x.toFixed(2)), rain: [0, 1, 2].map(z => tenth(w.rainAt(h, z))), air: w.airAt(h), trackTemp: w.trackAt(h), dark: w.dark(h), forecast: this.forecast.map(copy),
-      safetyCar: F[this.at + RACE.sc] !== 0, ahead: copy(ahead), behind: copy(behind), classAhead: copy(classAhead), classBehind: copy(classBehind), rivals: others, pitPlanned: c.wish, memory: c.memory,
+      safetyCar: F[this.at + RACE.sc] !== 0, alongside: this.beside(c), ahead: copy(ahead), behind: copy(behind), classAhead: copy(classAhead), classBehind: copy(classBehind), rivals: others, pitPlanned: c.wish, memory: c.memory,
     };
+  }
+  // The car next to this one, seen from this car's driver: where it is and by how many car lengths this car is in front.
+  beside(c) {
+    const at = (o, k) => mem()[o.at + CAR[k]], by = c.side ?? this.cars.find(o => at(o, 'side') === c.i); if (!by) return null;
+    const lane = c.side ? at(c, 'lane') : -at(by, 'lane'), next = this.track.corners[c.seg], x = ((c.d - by.d) % this.L + this.L * 1.5) % this.L - this.L / 2;
+    return { name: by.name, class: by.cls, line: lane * next.turn > 0 ? 'inside' : 'outside', ahead: tenth(x / 4.7) };
   }
   ask(i) {
     const c = this.cars[i]; this.o.onCorner?.(c);
@@ -168,8 +174,8 @@ export class Race {
       case 11: return this.stopped(c, a);
       case 12: {
         const F = mem(), from = F[this.at + RACE.passFrom], T = this.track;
-        this.passes.push({ t: this.t, by: i, on: a, s: from, end: F[this.at + RACE.passEnd], corner: F[this.at + RACE.passCorner], straight: !!T.open[Math.floor(from / T.ds) % T.n], free: b !== 0 });
-        return this.note(c, 'pass', `Passes ${this.cars[a].name}, ${where(T, from)}`, { other: a, s: Math.round(from) });
+        const p = { t: this.t, by: i, on: a, s: from, end: F[this.at + RACE.passEnd], corner: F[this.at + RACE.passCorner], how: [null, 'inside', 'outside'][F[this.at + RACE.passHow]], straight: !!T.open[Math.floor(from / T.ds) % T.n], free: b !== 0 }; this.passes.push(p);
+        return this.note(c, 'pass', `Passes ${this.cars[a].name}${p.how ? ` on the ${p.how} at ${corner(p.corner)}` : `, ${where(T, from)}`}`, { other: a, s: Math.round(from) });
       }
       case 13: c.laps.push(a); this.o.onLap?.(c);
     }

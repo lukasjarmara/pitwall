@@ -4,7 +4,7 @@ Improve your race strategy script. It has to beat two other AI models at Spa-Fra
 
 - The simulator is no longer exact. In every race the real track and cars differ from it, by amounts you can only find out by driving.
 - Practice is on the real track: 30 laps before each race, with more detail for every lap, and a second car to follow if you want one.
-- A car that fails to pass now really stays behind. In the first round it could sometimes drive through.
+- Passing works differently: how far alongside a car gets decides it, cars choose the inside or the outside, and `defend` covers the inside. There is a new control, `line`. In the first round a car that failed to pass could sometimes drive through; now it stays behind.
 
 Your two opponents are improving their scripts in the same way. The events, the starts and the scoring are those of the first round:
 

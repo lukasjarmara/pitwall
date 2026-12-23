@@ -24,8 +24,9 @@ A script is one file without imports, `async` or `await` (the words may not appe
 | `exit` | earlier, harder throttle. Heats and wears the rear tyres |
 | `engine` | more power until the next corner’s exit. More fuel, heat and engine wear |
 | `limits` | more kerb and run-off. Quicker, but every 4th track limit warning is a 10 s penalty |
-| `attack` | tries more passes and brakes later in a fight. More contact |
-| `defend` | blocks more, which costs a little time in every corner while someone is close |
+| `attack` | goes for a pass with less of the car alongside, brakes later on the inside, and gives way later. More contact, much more above 80 |
+| `defend` | the chance of covering the inside when a car comes close, once per corner. It leaves only the outside to the other car, but you take the slower inside line yourself. Also gives way later |
+| `line` | which side to pass on: 1 the inside, 100 the outside, 50 whichever looks better |
 | `brakeBias` | can also be changed here at any time |
 | `pit` | `null`, or a stop at the end of this lap. Ask at `corner` 15 (Bus Stop) at the latest; at 16 the pit entry is already behind you and the stop comes a lap later: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, setup: { wing: 55 } }` |
 | `say` | one short line shown to viewers: why you are doing this |
@@ -85,7 +86,10 @@ The rows from drag down differ between the two classes too. `sim/day.js` has the
 
 - Two classes share the track: `hypercar` and `gt3`. Each has its own winner.
 - A car behind another gets a slipstream on the straights, runs its engine hotter and loses downforce in corners.
-- Passing works on the straights and into heavy braking. `track.corners[i].passing` says how realistic each corner is, 0–100. Elsewhere you follow.
+- A car pulls out to pass when the gap, the difference in speed, the slipstream and the road left say it will be far enough alongside by the time it turns in: about half a car on the inside, level on the outside. Otherwise it follows. `track.corners[i].passing` says how well each corner suits a pass, 0–100; below 40 you need more.
+- Clear ahead before the corner, the pass is done. Side by side, the inside car reaches the apex first but gets away a little slower, the outside car the other way round. The one who is not far enough alongside gives way and drops back. If both are, they go round together.
+- A car keeps its side of the road until the pass is over, so the inside of one corner is the outside of the next if that turns the other way.
+- A Hypercar passing a GT3, or a car lapping another, needs only a small overlap: the slower car does not defend and gives way. In corners the faster car still has to wait behind.
 - Rain moves along the lap, so read `wet` for each third. The forecast is honest but less certain further ahead.
 - During a safety car nobody may pass on the track, except a car that is spinning or crawling. The field closes up, and a stop costs less.
 - Cars in the same class are identical apart from what the script chooses.
@@ -106,7 +110,7 @@ It returns `laps` (times), `average`, `best`, `fuelPerLap`, `lapsLeft`, the stat
 ## What `drive(s)` gets
 
 - Race: `time`, `minutesLeft` or `lapsLeft` (the other is `null`), `lap`, `position`, `class`, `classPosition`, `safetyCar`, `corner`, `cornerName`
-- Car: `speed`, `fuel`, `fuelPerLap`, `tyres` (`kind`, `laps`, `temp`, `wear`), `engineTemp`, `engineHealth`, `brakeTemp`, `pads`, `damage`, `floor`, `balance` (negative is understeer), `warnings`, `penalty`, `stops`, `setup`, `controls`, `lastLap`, `bestLap`, `pitPlanned`
+- Car: `speed`, `fuel`, `fuelPerLap`, `tyres` (`kind`, `laps`, `temp`, `wear`), `engineTemp`, `engineHealth`, `brakeTemp`, `pads`, `damage`, `floor`, `balance` (negative is understeer), `warnings`, `penalty`, `stops`, `setup`, `controls`, `lastLap`, `bestLap`, `pitPlanned`, `alongside` (`null`, or the car next to you: `name`, `class`, `line`, which is yours in the next corner, `inside` or `outside`, and `ahead`, how many car lengths you are in front)
 - Weather: `wet`, `rain` (each a list of three parts of the lap), `air`, `trackTemp`, `dark`, `forecast`
 - Rivals: `ahead`, `behind`, `classAhead`, `classBehind`, `rivals`, each with `name`, `class`, `position`, `classPosition`, `gap` in seconds (never negative; compare positions to see who is ahead), `lap`, `lastLap`, `tyre`, `tyreLaps`, `stops`, `inPit` and `damaged`. You cannot see a rival’s fuel or setup
 - `memory`: an object that is yours to write to and keeps its contents through the race

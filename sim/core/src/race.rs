@@ -6,6 +6,12 @@ use crate::weather::Weather;
 const DT: f64 = 0.1;
 const SLOW: f64 = 5.0; // tyres, engine and brakes update every SLOW steps
 const TOW: f64 = 0.20;
+// Speed on the inside and outside line, up to the apex and after it, and how well the inside gets away.
+const INSIDE_IN: f64 = 0.985;
+const OUTSIDE_IN: f64 = 0.96;
+const INSIDE_OUT: f64 = 0.965;
+const OUTSIDE_OUT: f64 = 0.985;
+const AWAY: f64 = 0.94;
 const NONE: f64 = -1.0;
 const FAR: f64 = 9999.0;
 pub const MAX_CARS: usize = 40;
@@ -39,7 +45,7 @@ extern "C" {
 }
 
 shared!(Race, RACE_FIELDS {
-    t, step, sc, scUntil, flag, flagAt, finished, air, ground, count, passFrom, passEnd, passCorner,
+    t, step, sc, scUntil, flag, flagAt, finished, air, ground, count, passFrom, passEnd, passCorner, passHow,
 } [ wet 3, order 40, place 40, day 42 ] private {
     track: *const Track, weather: *const Weather, cars: Vec<Car>, road: Vec<u8>, cautions: Vec<f64>, next_caution: usize,
     length: f64, duration: f64, laps: f64, fixed_wet: f64, sc_hash: u32,
@@ -59,7 +65,7 @@ impl Race {
         let mut order = [0.0; 40];
         for i in 0..count { order[i] = i as f64; }
         Race {
-            t: 0.0, step: 0.0, sc: 0.0, scUntil: 0.0, flag: 0.0, flagAt: 0.0, finished: 0.0, air: 0.0, ground: 0.0, count: count as f64, passFrom: 0.0, passEnd: 0.0, passCorner: 0.0,
+            t: 0.0, step: 0.0, sc: 0.0, scUntil: 0.0, flag: 0.0, flagAt: 0.0, finished: 0.0, air: 0.0, ground: 0.0, count: count as f64, passFrom: 0.0, passEnd: 0.0, passCorner: 0.0, passHow: 0.0,
             wet, order, place: [0.0; 40], day: day::same(), track, weather, cars: Vec::with_capacity(count), road: (0..count as u8).collect(), cautions, next_caution: 0,
             length: track.length, duration: o.duration, laps: o.laps, fixed_wet: o.wet, sc_hash: o.sc_hash,
         }
@@ -69,13 +75,13 @@ impl Race {
         self.cars.push(Car {
             cls: hyper as i32 as f64, d: -20.0 - i as f64 * 13.0, v: 42.0, s: 0.0, seg: NONE, mode: 0.0, fuel: TANK, fuelUsed: 0.0, tyre: 1.0, tyreLaps: 0.0, Teng: 86.0, engine: 1.0, pads: 1.0,
             damage: 0.0, floor: 0.0, slow: 0.0, slowFor: 0.0, balanceNow: 0.0, warnings: 0.0, penalty: 0.0, stops: 0.0, passes: 0.0, passed: 0.0, mistakes: 0.0, lap: 0.0, lapStart: 0.0, last: 0.0, best: 0.0,
-            done: 0.0, out_: 0.0, status: 0.0, pit: 0.0, side: NONE, hold: NONE, bottomed: 0.0, stuck: 0.0, wish: 0.0, wishFuel: 0.0, wishTyre: NONE, wishRepair: 0.0, wishPads: 0.0,
+            done: 0.0, out_: 0.0, status: 0.0, pit: 0.0, side: NONE, hold: NONE, lane: 0.0, bottomed: 0.0, stuck: 0.0, wish: 0.0, wishFuel: 0.0, wishTyre: NONE, wishRepair: 0.0, wishPads: 0.0,
             stopTime: 0.0, stopPenalty: 0.0, stopAdd: 0.0, stopTyre: NONE, stopPads: 0.0, stopRepair: 0.0, stay: 0.0,
-            T: [65.0; 4], wear: [0.0; 4], Tbrk: [280.0; 2], setup: [50.0; 10], ctl: [0.0, 80.0, 80.0, 80.0, 80.0, 30.0, 50.0, 50.0], wishSetup: [f64::NAN; 10], stopFrom: [0.0; 10], stopTo: [f64::NAN; 10],
+            T: [65.0; 4], wear: [0.0; 4], Tbrk: [280.0; 2], setup: [50.0; 10], ctl: [0.0, 80.0, 80.0, 80.0, 80.0, 30.0, 50.0, 50.0, 50.0], wishSetup: [f64::NAN; 10], stopFrom: [0.0; 10], stopTo: [f64::NAN; 10],
             k: &CLASSES[hyper as usize], der: Derived::default(), rnd: Rng(seed), i, plan: vec![0.0; unsafe { (*self.track).n }], heat: [0.0; 4], pw: 0.0, bw: 0.0,
-            out_exit: 80.0, out_engine: 80.0, tow: 0.0, dirty: 0.0, spin: 0.0, pit_left: 0.0, hold_until: 0.0, dive: 0.0, from: 0.0, tried: NONE,
+            out_exit: 80.0, out_engine: 80.0, tow: 0.0, dirty: 0.0, spin: 0.0, pit_left: 0.0, hold_until: 0.0, from: 0.0, sized: NONE, nerve: 0.0, guard: NONE, decided: NONE, fought: 0.0,
             mu: 0.0, cla_now: 0.0, gap: FAR, behind_gap: f64::INFINITY, ahead: -1, behind: -1,
-            braked: false, latched: false, pressured: false, fight: false, resolved: false, baulk: false,
+            braked: false, latched: false, pressured: false, fight: false, cover: false, how: 0.0, beside: -1,
         });
     }
     pub fn car(&mut self, i: usize) -> *mut Car { &mut self.cars[i] }
@@ -140,8 +146,7 @@ unsafe fn plan(r: R, c: &mut Car) {
     let cla = c.der.cla * (1.0 - 0.35 * c.damage - 0.5 * c.floor) * (1.0 - 0.15 * c.dirty * (&(*r).day)[day::DIRTY_AIR]);
     let dn = 0.5 * RHO * cla / m;
     let q = c.ctl[CORNER] / 100.0;
-    let attack = if c.side >= 0.0 || c.hold >= 0.0 { 0.985 } else { 1.0 };
-    let lat = (0.925 + 0.085 * q) * (1.0 + 0.010 * c.ctl[LIMITS] / 100.0) * attack * (1.0 - 0.012 * if c.pressured { c.ctl[DEFEND] / 100.0 } else { 0.0 });
+    let lat = (0.925 + 0.085 * q) * (1.0 + 0.010 * c.ctl[LIMITS] / 100.0);
     let bias = clamp(1.0 - 0.35 * ((c.setup[BIAS] - 52.0 - of(&(*r).day, c, day::BIAS) - (c.fuel / TANK - 0.5) * 14.0 + (c.setup[WING] - 50.0) * 0.16) / 100.0).abs(), 0.7, 1.0);
     let fade = 1.0 - 0.32 * unit((max(c.Tbrk[0], c.Tbrk[1]) - 640.0) / 260.0);
     let pads = if c.pads < 0.15 { 0.8 } else { 1.0 };
@@ -236,7 +241,7 @@ unsafe fn caution(r: R, crash: bool) {
     let mut rnd = Rng(hash_digits((*r).sc_hash, ((*r).t / 600.0 + 0.5).floor() as u32));
     (*r).sc = 1.0;
     (*r).scUntil = (*r).t + 260.0 + rnd.next() * 200.0;
-    for c in (*r).cars.iter_mut() { c.side = NONE; c.hold = NONE; c.dive = 0.0; }
+    for c in (*r).cars.iter_mut() { c.side = NONE; c.hold = NONE; c.cover = false; }
     tell(r, core::ptr::null_mut(), news::CAUTION, crash as i32 as f64, 0.0);
 }
 
@@ -313,6 +318,8 @@ pub unsafe fn tick(r: R) {
             (*a).behind = i as i32;
         } else { (*c).ahead = -1; (*c).gap = FAR; }
     }
+    for i in 0..count { (*at(r, i)).beside = -1; }
+    for i in 0..count { let c = at(r, i); if (*c).side >= 0.0 { (*at(r, (*c).side as usize)).beside = i as i32; } }
     for i in 0..count {
         let c = at(r, i);
         if (*c).out_ != 0.0 { continue; }
@@ -356,19 +363,32 @@ unsafe fn drive(r: R, c: P, tr: &'static Track, n: usize, ds: f64, l: f64, t: f6
     if !a.is_null() && gap < 110.0 {
         (*c).tow = if gap > LEN * 0.8 { (1.0 - gap / 110.0) * unit((*a).v / 50.0) } else { 0.0 };
         (*c).dirty = if open { 0.0 } else { unit(1.0 - gap / 45.0) };
-        duel(r, c, a, gap, open, corner);
+        duel(r, c, a, gap, j, corner);
         v = (*c).v; // a car that cannot pass has slowed down to follow
     }
     if (*c).side >= 0.0 {
         let b = at(r, (*c).side as usize);
-        if (*b).out_ != 0.0 || (*b).pit != 0.0 || diff(r, c, b).abs() > 60.0 { (*c).side = NONE; } else if diff(r, c, b) > LEN + 0.6 { overtaken(r, c, b, seg); }
+        let x = diff(r, c, b);
+        if (*b).out_ != 0.0 || (*b).pit != 0.0 || x < -60.0 || (x < -LEN - 1.5 && v < (*b).v) { (*c).side = NONE; }
+        else if x > LEN + 0.6 { overtaken(r, c, b, seg); }
+        else if (*c).decided != (*c).seg && turned(j, corner, n) { turn_in(r, c, b, corner); }
+    }
+    // side by side, or covering the inside: the inside line gets to the apex first, the outside line gets away better
+    let mut away = 1.0;
+    if (*r).sc == 0.0 {
+        let lane = if (*c).side >= 0.0 { (*c).lane } else if (*c).beside >= 0 { -(*at(r, (*c).beside as usize)).lane } else if (*c).cover && (*c).guard == (*c).seg { sign(corner.turn) } else { 0.0 };
+        if lane != 0.0 {
+            let inside = lane * corner.turn > 0.0;
+            if !turned(j, corner, n) { if inside && (*c).side >= 0.0 { target *= 1.0 + 0.03 * (*c).ctl[ATTACK] / 100.0; } } // brakes late to get there
+            else if (j + n - corner.start) % n < (corner.tight + n - corner.start) % n { target *= if inside { INSIDE_IN } else { OUTSIDE_IN }; }
+            else { target *= if inside { INSIDE_OUT } else { OUTSIDE_OUT }; if inside { away = AWAY; } }
+        }
     }
     if (*c).hold >= 0.0 {
         let b = at(r, (*c).hold as usize);
         let x = diff(r, b, c);
         if (*b).out_ != 0.0 || (*b).pit != 0.0 || x > LEN + 4.0 || x < -40.0 || t > (*c).hold_until { (*c).hold = NONE; } else { target = min(target, (*b).v * if x > 0.0 { 0.985 } else { 0.93 }); }
     }
-    if (*c).dive > t { target *= 1.025; }
     if (*c).slowFor > 0.0 {
         (*c).slowFor -= DT;
         target = min(min(target, max(9.0, v * (1.0 - 0.25 * DT * (1.0 / (*c).slow)))), max(9.0, (&(*c).plan)[pj % n] as f64 * (*c).slow));
@@ -403,7 +423,7 @@ unsafe fn drive(r: R, c: P, tr: &'static Track, n: usize, ds: f64, l: f64, t: f6
             let grip = cap * 0.60 * (0.74 + 0.28 * e) * (1.0 - used * used).sqrt();
             let want = p / max(v, 8.0) / m;
             (*c).spin = if want > grip { e } else { 0.0 };
-            ax = min(want, grip) - drag;
+            ax = min(want, grip) * away - drag;
             if v > (*c).der.vmax && ax > 0.0 { ax = 0.0; }
             if v + ax * DT > target { ax = (target - v) / DT; }
             mode = 0;
@@ -441,61 +461,98 @@ unsafe fn drive(r: R, c: P, tr: &'static Track, n: usize, ds: f64, l: f64, t: f6
     if (*c).wish != 0.0 && j < tr.entry && nj >= tr.entry && (*c).done == 0.0 && !((*r).flag != 0.0 && (*c).lap >= 0.0) { (*c).pit = 1.0; (*c).side = NONE; (*c).hold = NONE; }
 }
 
-// Following, slipstreaming, pulling out, braking duels.
+// Is the car past the point where it turns into this corner?
 #[inline(always)]
-unsafe fn duel(r: R, c: P, a: P, gap: f64, open: bool, corner: &Corner) {
+fn turned(j: usize, corner: &Corner, n: usize) -> bool { (j + n - corner.start) % n < n / 2 }
+
+// How far alongside `a` the car will be when it turns in: 0 is its nose at the other's tail, 1 is level, 2 or more is clear ahead.
+// From the gap, the difference in speed, the slipstream and the road left; braking then shrinks the distance between them.
+#[inline(always)]
+unsafe fn overlap(r: R, c: P, a: P, gap: f64, corner: &Corner, room: f64) -> f64 {
+    let v = (*c).v;
+    let slow = min(v, corner.speed / 3.6 * 1.08);
+    let run = max(0.0, room - (v * v - slow * slow) / 36.0) / max(v, 10.0);
+    let pull = 0.5 * RHO * (*c).der.cda * TOW * (*c).tow * (&(*r).day)[day::SLIPSTREAM] * v * v / mass(&*c);
+    let x = clamp(v - (*a).v, -15.0, 15.0) * run + 0.3 * pull * sq(min(run, 4.0)) - gap;
+    if x > LEN + 0.6 { 3.0 } else { 1.0 + x * slow / max(v, 10.0) / LEN }
+}
+
+// Following, slipstreaming, sizing up a pass and pulling out for it.
+#[inline(always)]
+unsafe fn duel(r: R, c: P, a: P, gap: f64, j: usize, corner: &Corner) {
     let (v, l, tr) = ((*c).v, (*r).length, track(r));
     let (me, them) = ((*c).i as f64, (*a).i as f64);
     if (*r).sc != 0.0 { if gap < 7.0 { (*c).v = min((*c).v, (*a).v); } return; }
+    if (*c).side == them || (*a).side == me || (*c).hold == them || (*a).hold == me { return; } // a car that has the corner does not wait for the one giving way
     let lapping = (*c).d - (*a).d > l * 0.5 || ((*c).cls == HYPERCAR && (*a).cls != HYPERCAR);
-    if (*c).side == them { if !open && !(*c).resolved { resolve(r, c, a, corner, lapping); } return; }
-    if (*a).side == me || (*c).hold == them || (*a).hold == me { return; } // a car that has the corner does not wait for the one giving way
     let near = LEN + 0.6 + 0.10 * v;
-    if (*c).stay != 0.0 { if gap < near { (*c).v = min(v, (*a).v * if gap < LEN + 1.0 { 0.96 } else { 0.997 }); } return; } // practice: follows without passing
-    if gap < near + 14.0 && (*a).slowFor > 0.0 && (*a).v < v - 6.0 { pull_out(r, c, them, true); return; } // drives round a car in trouble
-    let to = (corner.start + tr.n - ((*c).s / tr.ds) as usize) % tr.n;
-    let room = if to as f64 > tr.n as f64 / 2.0 { 0.0 } else { to as f64 * tr.ds };
-    let spot = corner.passing > 15.0 || room > 380.0 || lapping || (*a).v < v * 0.86;
-    let attack = (*c).ctl[ATTACK] / 100.0;
-    if open && spot && gap < near + 0.16 * v && (v - (*a).v > 0.6 - 0.35 * (*c).ctl[ATTACK] / 100.0 || lapping) && !((*a).side >= 0.0 && (*a).side != me) {
-        if !lapping {
-            let block = (*a).ctl[DEFEND] / 100.0;
-            if (*c).tried != (*c).seg { (*c).tried = (*c).seg; let lapped = (*a).d - (*c).d > l * 0.5; (*c).baulk = (*c).rnd.next() < 0.22 * block * if lapped { 1.4 } else { 1.0 }; }
-            if (*c).baulk { if gap < near { (*c).v = min(v, (*a).v); } return; }
-        }
-        pull_out(r, c, them, false);
-        return;
-    }
-    // out-braking: only into corners where a normal lap brakes hard after a long straight
-    if (*c).mode != 2.0 && (*a).mode == 2.0 && !(*c).braked && gap < near + 0.10 * v * (0.4 + attack) {
-        (*c).braked = true;
-        let p = corner.passing / 100.0;
-        if lapping || (p > 0.12 && (*c).rnd.next() < p * (0.15 + 0.75 * (*c).ctl[ATTACK] / 100.0) * clamp(0.12 + 0.45 * (v - (*a).v), 0.0, 1.15)) {
-            pull_out(r, c, them, false);
-            (*c).dive = (*r).t + 2.2;
+    let follow = |c: P, a: P| if gap < near { (*c).v = min(v, (*a).v * if gap < LEN + 1.0 { 0.96 } else { 0.997 }); };
+    if (*c).stay != 0.0 { follow(c, a); return; } // practice: follows without passing
+    if gap < near + 14.0 && (*a).slowFor > 0.0 && (*a).v < v - 6.0 { pull_out(r, c, them, if (*c).lane != 0.0 { (*c).lane } else { 1.0 }, 0.0); (*c).decided = (*c).seg; return; } // drives round a car in trouble
+    if gap < near + 0.16 * v + 12.0 && !turned(j, corner, tr.n) {
+        let (attack, inner) = ((*c).ctl[ATTACK] / 100.0, sign(corner.turn));
+        if (*c).sized != (*c).seg { (*c).sized = (*c).seg; (*c).nerve = (*c).rnd.next() * 0.3 - 0.15; }
+        // the car ahead may move once, to cover the inside
+        if !lapping && (*a).guard != (*c).seg && (*a).side < 0.0 && (*a).beside < 0 && (*a).seg == (*c).seg { (*a).guard = (*c).seg; (*a).cover = corner.passing > 10.0 && (*a).rnd.next() * 100.0 < (*a).ctl[DEFEND]; }
+        let room = ((corner.start + tr.n - j) % tr.n) as f64 * tr.ds;
+        let o = overlap(r, c, a, gap, corner, room);
+        let late = if corner.entry - corner.speed > 40.0 { (0.5 + 2.5 * attack) / LEN } else { 0.0 };
+        // how far alongside is enough: half a car on the inside, level on the outside, more where the corner does not suit it
+        let unfit = if lapping { 0.0 } else { 0.6 * (1.0 - min(1.0, corner.passing / 40.0)) } + (*c).nerve - 0.5 * (attack - 0.5);
+        let (mut inside, mut outside) = if lapping { (o + late - 0.2, o - 0.3) } else { (o + late - 0.5 - unfit, o - 1.0 - unfit) };
+        if o >= 2.0 { inside = max(inside, 0.1); outside = max(outside, 0.1); }
+        // the driver's own preference: at 1 the outside and at 100 the inside has to look much better than usual
+        let taste = ((*c).ctl[LINE] - 50.0) / 50.0;
+        if !lapping { inside -= 0.6 * max(0.0, taste); outside -= 0.6 * max(0.0, -taste); }
+        // room on each side: a third car or a covered inside closes it
+        if !lapping && (*a).cover && (*a).guard == (*c).seg { inside = -1.0; }
+        if (*a).side >= 0.0 { if !lapping { inside = -1.0; outside = -1.0; } else if (*a).lane * inner > 0.0 { outside = -1.0; } else { inside = -1.0; } }
+        if (*a).beside >= 0 && (*a).beside != (*c).i as i32 { if !lapping { inside = -1.0; outside = -1.0; } else if (*at(r, (*a).beside as usize)).lane * inner > 0.0 { inside = -1.0; } else { outside = -1.0; } }
+        if (*c).side >= 0.0 { if diff(r, c, at(r, (*c).side as usize)) <= 0.0 { inside = -1.0; outside = -1.0; } else if (*c).lane * inner > 0.0 { outside = -1.0; } else { inside = -1.0; } } // still beside another car: stays on its side
+        if gap < near + 0.16 * v && (inside >= 0.0 || outside >= 0.0) {
+            // the outside of this corner is the inside of the next one if that turns the other way soon
+            let next = &tr.corners[((*c).seg as usize + 1) % tr.corners.len()];
+            let flips = next.turn * corner.turn < 0.0 && (next.start + tr.n - corner.end) % tr.n < (150.0 / tr.ds) as usize;
+            let wide = outside + 0.7 * taste + if flips { 0.25 } else { 0.0 };
+            let lane = if outside < 0.0 || (inside >= 0.0 && inside >= wide) { inner } else { -inner };
+            pull_out(r, c, them, lane, 0.0);
             return;
         }
     }
-    if gap < near { (*c).v = min(v, (*a).v * if gap < LEN + 1.0 { 0.96 } else { 0.997 }); if corner.passing < 12.0 { (*c).stuck += DT; } }
+    follow(c, a);
+    if gap < near && corner.passing < 12.0 { (*c).stuck += DT; }
 }
 
-unsafe fn resolve(r: R, c: P, a: P, corner: &Corner, lapping: bool) {
-    (*c).resolved = true;
+// Two cars turn in side by side. How far each is alongside decides who has to give way; close to level, nobody does and they go round together.
+unsafe fn turn_in(r: R, c: P, a: P, corner: &Corner) {
+    (*c).decided = (*c).seg;
     (*c).fight = true;
     (*a).fight = true;
-    let lead = clamp(diff(r, c, a) / LEN, -1.2, 1.2);
+    let inside = (*c).lane * corner.turn > 0.0;
+    let lapping = (*c).d - (*a).d > (*r).length * 0.5 || ((*c).cls == HYPERCAR && (*a).cls != HYPERCAR);
     let (at, de) = ((*c).ctl[ATTACK] / 100.0, (*a).ctl[DEFEND] / 100.0);
-    let p = if lapping { 0.96 } else { clamp(0.42 + 0.42 * lead + 0.30 * (at - de) + 0.25 * (corner.passing / 100.0 - 0.4) - 1.6 * max(0.0, 0.25 - corner.passing / 100.0) + 0.012 * ((*c).v - (*a).v), 0.01, 0.97) };
-    if !lapping && (*c).done == 0.0 && (*a).done == 0.0 && (*c).rnd.next() < 0.004 + 0.035 * at * de + 0.04 * max(0.0, at - 0.8) {
-        let h1 = (*c).rnd.next() * (*c).rnd.next() * 0.35;
-        let h2 = (*c).rnd.next() * (*c).rnd.next() * 0.35;
-        (*c).damage = unit((*c).damage + h1);
-        (*a).damage = unit((*a).damage + h2);
-        tell(r, c, news::CONTACT, (*a).i as f64, (*c).seg);
-        if (*c).rnd.next() < 0.35 * at { (*c).penalty += 10.0; tell(r, c, news::CONTACT_PENALTY, 0.0, 0.0); }
-        if h1 + h2 > 0.42 { caution(r, false); }
+    let x = diff(r, c, a) / LEN; // ahead of the other by this many cars
+    let flat = corner.passing < 10.0 && corner.speed > 150.0; // no room for two
+    if (*c).how == 0.0 { (*c).fought = (*c).seg; }
+    let judge = (*c).rnd.next() * 0.2 - 0.1;
+    // the inside car needs to be half alongside, the outside car level; pushing harder means giving up a little later
+    let (lose, win) = if lapping { (-0.8, -0.8) } else if flat { (0.0, 0.0) } else if inside { (-0.5 - 0.3 * (at - 0.5), 0.0 + 0.4 * (de - 0.5)) } else { (0.0 - 0.4 * (at - 0.5), 0.5 + 0.3 * (de - 0.5)) };
+    let x = x + judge;
+    if !lapping && (*c).done == 0.0 && (*a).done == 0.0 {
+        let tight = x > lose - 0.15 && x < win + 0.15;
+        if (*c).rnd.next() < (0.004 + 0.035 * at * de + 0.12 * max(0.0, at - 0.8)) * if tight { 2.5 } else { 1.0 } {
+            let h1 = (*c).rnd.next() * (*c).rnd.next() * 0.35;
+            let h2 = (*c).rnd.next() * (*c).rnd.next() * 0.35;
+            (*c).damage = unit((*c).damage + h1);
+            (*a).damage = unit((*a).damage + h2);
+            tell(r, c, news::CONTACT, (*a).i as f64, (*c).seg);
+            if (*c).rnd.next() < 0.35 * at { (*c).penalty += 10.0; tell(r, c, news::CONTACT_PENALTY, 0.0, 0.0); }
+            if h1 + h2 > 0.42 { caution(r, false); }
+        }
     }
-    if (*c).rnd.next() < p { (*a).hold = (*c).i as f64; (*a).hold_until = (*r).t + 9.0; } else { (*c).side = NONE; (*c).hold = (*a).i as f64; (*c).hold_until = (*r).t + 6.0; }
+    if x >= win { (*a).hold = (*c).i as f64; (*a).hold_until = (*r).t + 9.0; if (*c).how == 0.0 { (*c).how = if inside { 1.0 } else { 2.0 }; } }
+    else if x < lose { (*c).side = NONE; (*c).hold = (*a).i as f64; (*c).hold_until = (*r).t + 6.0; }
+    else if (*c).how == 0.0 { (*c).how = if inside { 1.0 } else { 2.0 }; }
 }
 
 unsafe fn overtaken(r: R, c: P, a: P, seg: usize) {
@@ -506,15 +563,19 @@ unsafe fn overtaken(r: R, c: P, a: P, seg: usize) {
     (*a).passed += 1.0;
     (*r).passFrom = (*c).from;
     (*r).passEnd = (*c).s;
-    (*r).passCorner = seg as f64;
+    (*r).passCorner = if (*c).how != 0.0 { (*c).fought } else { seg as f64 };
+    (*r).passHow = (*c).how;
     tell(r, c, news::PASS, (*a).i as f64, ((*a).slowFor > 0.0 || (*a).damage > 0.3) as i32 as f64);
 }
 
-// Starts a pass. In a pack the car may already be half past another one: that pass counts now.
-unsafe fn pull_out(r: R, c: P, them: f64, resolved: bool) {
+// Starts a pass on one side of the road, left 1 or right -1, and keeps to it until the pass is over.
+// In a pack the car may already be half past another one: that pass counts now.
+unsafe fn pull_out(r: R, c: P, them: f64, lane: f64, how: f64) {
     if (*c).side >= 0.0 && (*c).side != them { let b = at(r, (*c).side as usize); if diff(r, c, b) > 0.0 { overtaken(r, c, b, (*c).seg as usize); } }
     (*c).side = them;
-    (*c).resolved = resolved;
+    (*c).lane = lane;
+    (*c).how = how;
+    (*c).decided = NONE;
     (*c).from = (*c).s;
 }
 

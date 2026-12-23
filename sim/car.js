@@ -6,7 +6,7 @@ export const SETUP = {
   wing: { pit: 7 }, gearing: {}, brakeBias: { pit: 0 }, balance: { pit: 6 }, stiffness: { pit: 10 }, rideHeight: {},
   pressureFront: { pit: 0 }, pressureRear: { pit: 0 }, radiator: { pit: 5 }, brakeDucts: { pit: 5 },
 };
-export const CONTROLS = { lift: 0, brake: 80, corner: 80, exit: 80, engine: 80, limits: 30, attack: 50, defend: 50 };
+export const CONTROLS = { lift: 0, brake: 80, corner: 80, exit: 80, engine: 80, limits: 30, attack: 50, defend: 50, line: 50 };
 export const TYRES = ['soft', 'medium', 'hard', 'wet'];
 export const C = { tank: 110, g: 9.81 };
 // Two classes share the track, as in the WEC. `lap` is a typical lap in seconds.

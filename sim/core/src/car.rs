@@ -31,6 +31,7 @@ pub const ENGINE: usize = 4;
 pub const LIMITS: usize = 5;
 pub const ATTACK: usize = 6;
 pub const DEFEND: usize = 7;
+pub const LINE: usize = 8;
 
 pub struct Tyre { pub best: f64, pub grip: f64, pub wear: f64 }
 pub const WET: usize = 3;
@@ -129,11 +130,11 @@ macro_rules! shared {
 pub(crate) use shared;
 shared!(Car, CAR_FIELDS {
     cls, d, v, s, seg, mode, fuel, fuelUsed, tyre, tyreLaps, Teng, engine, pads, damage, floor, slow, slowFor, balanceNow,
-    warnings, penalty, stops, passes, passed, mistakes, lap, lapStart, last, best, done, out_, status, pit, side, hold, bottomed, stuck,
+    warnings, penalty, stops, passes, passed, mistakes, lap, lapStart, last, best, done, out_, status, pit, side, hold, lane, bottomed, stuck,
     wish, wishFuel, wishTyre, wishRepair, wishPads, stopTime, stopPenalty, stopAdd, stopTyre, stopPads, stopRepair, stay,
-} [ T 4, wear 4, Tbrk 2, setup 10, ctl 8, wishSetup 10, stopFrom 10, stopTo 10 ] private {
+} [ T 4, wear 4, Tbrk 2, setup 10, ctl 9, wishSetup 10, stopFrom 10, stopTo 10 ] private {
     k: &'static Class, der: Derived, rnd: Rng, i: usize, plan: Vec<f32>, heat: [f64; 4], pw: f64, bw: f64,
-    out_exit: f64, out_engine: f64, tow: f64, dirty: f64, spin: f64, pit_left: f64, hold_until: f64, dive: f64, from: f64, tried: f64,
-    mu: f64, cla_now: f64, gap: f64, behind_gap: f64, ahead: i32, behind: i32,
-    braked: bool, latched: bool, pressured: bool, fight: bool, resolved: bool, baulk: bool,
+    out_exit: f64, out_engine: f64, tow: f64, dirty: f64, spin: f64, pit_left: f64, hold_until: f64, from: f64, sized: f64, nerve: f64, guard: f64, decided: f64, fought: f64,
+    mu: f64, cla_now: f64, gap: f64, behind_gap: f64, ahead: i32, behind: i32, beside: i32,
+    braked: bool, latched: bool, pressured: bool, fight: bool, cover: bool, how: f64,
 });
