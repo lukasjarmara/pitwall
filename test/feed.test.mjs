@@ -1,0 +1,10 @@
+import fs from 'fs'; import test from 'node:test'; import assert from 'node:assert/strict'; import vm from 'vm';
+const w = { requestAnimationFrame() {}, addEventListener() {} }; w.window = w; w.parent = w; vm.createContext(w);
+for (const f of ['race', 'feed']) vm.runInContext(fs.readFileSync(new URL(`../feed/${f}.js`, import.meta.url), 'utf8'), w);
+const F = w.PitFeed, R = w.PIT_RACE;
+test('nothing from the future', () => { for (const t of [0, 100, 900, 2222]) { const s = F.at(t); assert.ok(s.events.every(e => e.time <= t)); assert.ok(s.cars.every(c => c.laps.every(l => l.end <= t) && (c.saidAt ?? 0) <= t)); } });
+test('every value is a sensible number', () => { for (let t = 0; t < F.duration; t += 37) for (const c of F.at(t).cars) { for (const k of ['fuel', 'speed', 'gapLeader', 'gapAhead', 'engineTemp', 'at', 'pads', 'stops', 'warnings']) assert.ok(Number.isFinite(c[k]) && c[k] >= 0, `${k} ${c[k]} at ${t}`); assert.ok(['soft', 'medium', 'hard', 'wet'].includes(c.tyre.kind)); assert.ok(Object.values(c.controls).every(x => x >= 0 && x <= 400)); assert.ok(Object.values(c.setup).every(x => x >= 1 && x <= 100)); } });
+test('gaps grow down the order', () => { for (let t = 60; t < 3500; t += 61) { const c = F.at(t).cars.filter(c => c.status !== 'out'); for (let i = 1; i < c.length; i++) assert.ok(c[i].gapLeader >= c[i - 1].gapLeader - 0.5, `t${t} p${i}`); } });
+test('sectors add up to the lap', () => { for (const c of F.at(F.duration).cars) for (const l of c.laps) assert.ok(Math.abs(l.sectors.reduce((a, b) => a + b) - l.time) < 0.3 && l.sectors.every(x => x > 25), JSON.stringify(l)); });
+test('last frame matches the result', () => assert.equal(F.at(F.duration).cars.map(c => c.id).join(), R.result.map(r => r.car).join()));
+test('stops in the feed match pit events', () => { const s = F.at(F.duration); for (const c of s.cars) assert.equal(c.stops, s.events.filter(e => e.type === 'pit' && e.car === c.id).length); });
