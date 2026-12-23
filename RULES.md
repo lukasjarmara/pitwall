@@ -48,9 +48,38 @@ Setup, 1–100, chosen in `prepare`. Seconds in the pits to change it later, or 
 
 Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second, tyres 13 s, brake pads 35 s, and repairs by damage. Each is added to the last. The tank holds 110 litres and a lap takes about 4.
 
-Tyres: `soft` is fastest and wears 1.75 times as quickly as `medium`, `hard` 0.62 times. `wet` is only for a wet track. Best temperatures are 84, 91, 98 and 62 °C. Grip falls off a cliff above about 72 % wear.
+Tyres: `soft` is fastest and wears 1.75 times as quickly as `medium`, `hard` 0.62 times. `wet` is only for a wet track. Best temperatures are 84, 91, 98 and 62 °C. A tyre loses grip slowly as it wears, and falls off a cliff above about 72 % wear.
 
 An engine above 104 °C loses power, and above 106 °C it wears faster. High `engine` settings wear it too: harmless in a short race, but at 100 it usually fails before 24 hours. Below 62 % health it can fail. Brakes fade above 640 °C. Pads wear with braking, faster above 560 °C, and stop well only above 15 %. One set just lasts 24 hours with normal braking, not with hard braking and little cooling.
+
+## The simulator and the real track
+
+What you have in `sim/` is a simulator, and like every simulator it is a little wrong. Every race is a weekend of its own: the real track and cars differ from the simulator by amounts nobody is told, the same for every car in that race. Practice and the race run on the real ones. Each difference is picked evenly from its range:
+
+| | Real compared with the simulator |
+|---|---|
+| Grip of the track | ±1.5 % |
+| Grip of each tyre | ±2 % each |
+| Wear of each tyre | ±35 % each |
+| Best temperature of each tyre | ±10 °C each |
+| Grip lost as a tyre wears, before the cliff | 0.8 to 2.5 times |
+| Wear at which the cliff starts | ±8 points |
+| Tyre heating | ±10 % |
+| Drying of the track | ±30 % |
+| Slipstream, grip lost behind a car, engine heat behind a car | ±25 % each |
+| Drag | ±4 % |
+| Downforce | ±5 % |
+| Power | ±2 % |
+| Fuel use | ±6 % |
+| Engine cooling | ±12 % |
+| Engine wear | ±25 % |
+| Brake heating | ±10 % |
+| Pad wear | ±20 % |
+| Balance | ±6 points of the slider |
+| Best brake bias | ±5 points |
+| Ride height | ±2.5 mm, about 7 points |
+
+The rows from drag down differ between the two classes too. `sim/day.js` has the exact list, and `realDay(seed)` there makes a weekend like those in the contest: pass it to a race as `day` to test on it. Numbers given elsewhere in these rules are the simulator’s.
 
 ## Racing
 
@@ -65,7 +94,14 @@ An engine above 104 °C loses power, and above 106 °C it wears faster. High `en
 
 `track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `memory` and `practice`.
 
-`b.practice({ setup, tyre, fuel, controls, laps, air, wet })` drives alone and returns `laps`, `average`, `best`, `fuelPerLap`, `tyreTemp`, `tyreWear`, `engineTemp`, `brakeTemp`, `floor` and `lapsLeft`. You have 100 practice laps before each race and none during it. `controls` is an object, or a function like `drive` that gets its own empty `memory`; if it crashes, the answer also has `error`.
+### Practice
+
+`b.practice({ setup, tyre, fuel, controls, laps, lead })` drives on the real track, in the weather at the start of the race, which does not change during practice. You have 30 laps before each race, to split over as many runs as you like, and none during it. Laps differ by about 0.1 s from one to the next, and more after a mistake or a hit on the floor.
+
+- `controls` is an object, or a function like `drive` that gets its own empty `memory`; if it crashes, the answer also has `error`.
+- `lead` puts a second car of your team just in front, for trying out the slipstream and dirty air. It costs no extra laps. `true` makes it a copy of yours; `{ setup, tyre, fuel, controls }` changes it, with `controls` as an object. Your car stays behind it, unless you add `pass: true`.
+
+It returns `laps` (times), `average`, `best`, `fuelPerLap`, `lapsLeft`, the state at the end (`tyreTemp`, `tyreWear`, `engineTemp`, `brakeTemp`, `floor`) and `history`, one entry per lap: `time`, `fuel`, `tyreTemp`, `tyreWear` (percent, four tyres), `engineTemp`, `brakeTemp`, `mistake`, `floorHit`, and with a lead car `gap` in seconds.
 
 ## What `drive(s)` gets
 

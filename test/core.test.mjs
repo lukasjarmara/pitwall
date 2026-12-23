@@ -1,5 +1,5 @@
 import fs from 'fs'; import test from 'node:test'; import assert from 'node:assert/strict';
-import * as now from '../sim/race.js'; import * as then from './reference/race.js'; import { FIELD, HYPER } from '../scripts/house.js'; import { sandbox } from '../sim/sandbox.js'; import { runRace } from '../contest/race.mjs';
+import * as now from '../sim/race.js'; import * as then from './reference/race.js'; import { makeWeather } from './reference/weather.js'; import { FIELD, HYPER } from '../scripts/house.js'; import { sandbox } from '../sim/sandbox.js'; import { runRace } from '../contest/race.mjs';
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), AI = ['opus', 'astra', 'neon'].map(name => ({ name, source: read(`../contest/round-1/${name}.js`) }));
 const track = [now, then].map(m => m.loadTrack(JSON.parse(read('../tracks/spa.json'))));
 const all = r => JSON.parse(JSON.stringify({ log: r.log, passes: r.passes, result: r.result(), order: r.order.map(c => c.i), step: r.step, wet: [...r.wet], cars: r.cars.map(c => [c.laps, c.d, c.v, c.fuel, c.fuelUsed, c.tyres, c.Teng, c.Tbrk, c.pads, c.engine, c.damage, c.floor, c.setup, c.ctl, c.say]) }));
@@ -7,9 +7,28 @@ const races = [
   { minutes: 40, seed: 1, rain: 0 }, { minutes: 60, seed: 14, rain: 1, start: 20, ai: true }, { minutes: 30, seed: 27, rain: 3, cautionEvery: 0.3 },
   { laps: 8, seed: 40, rain: 0.4, wet: 0.4 }, { minutes: 90, seed: 53, rain: 0.6, start: 4, ai: true }, { minutes: 20, seed: 66, rain: 1, quiet: true },
 ];
-for (const { ai, ...o } of races) test(`the same race as the original simulator: ${JSON.stringify(o)}`, () => {
-  const [a, b] = [now, then].map((m, i) => { const r = new m.Race({ ...o, track: track[i], cars: [...HYPER, ...FIELD.slice(0, 7), ...ai ? AI.map((x, i) => ({ name: x.name, class: i ? 'gt3' : 'hypercar', script: sandbox(x.source, x.name) })) : []] }); r.run(); return all(r); });
-  assert.deepEqual(a, b);
+// One car at a time: how cars deal with each other has been corrected since (see "passes" below).
+const LONE = [HYPER[0], HYPER[2], HYPER[4], FIELD[0], FIELD[5], FIELD[9]], AIS = AI.flatMap(x => ['hypercar', 'gt3'].map(cls => ({ ...x, class: cls })));
+for (const { ai, ...o } of races) test(`a lone car drives the same race as in the original simulator: ${JSON.stringify(o)}`, () => {
+  const old = cls => then.practiceFor(track[1], makeWeather({ seed: o.seed, hours: o.minutes / 60, start: o.start, rain: o.rain }), 100, cls);      // practice has changed since
+  for (const c of ai ? AIS : LONE) {
+    const [a, b] = [now, then].map((m, i) => { const r = new m.Race({ ...o, track: track[i], cars: [c.source ? { name: c.name, class: c.class, practice: old(c.class), script: sandbox(c.source, c.name) } : c] }); r.run(); return all(r); });
+    assert.deepEqual(a, b, c.name);
+  }
+});
+test('passes: nobody gets by on the road without a pass being counted', () => {
+  let swaps = 0, missed = 0;
+  for (const seed of [1, 2, 3]) {
+    const cars = [...HYPER, ...FIELD.slice(0, 10)], r = new now.Race({ track: track[0], minutes: 40, seed, rain: 0, cars }), was = {}, fine = {}; let n = 0;
+    while (!r.finished) {
+      r.advance(0.3); const odd = r.cars.map(c => c.pit || c.out_ || c.slowFor > 0 || c.damage > 0.3); for (; n < r.passes.length; n++) fine[r.passes[n].by + ' ' + r.passes[n].on] = r.t;
+      for (const a of r.cars) for (const b of r.cars) if (a !== b && a.cls === b.cls) {
+        const k = a.i + ' ' + b.i, gap = a.d - b.d; if (odd[a.i] || odd[b.i] || r.sc || r.flag || r.t < 60) fine[k] = r.t;
+        if (gap < -8) was[k] = gap > -300; else if (gap > 8) { if (was[k] && gap < 300) { swaps++; if (!(fine[k] > r.t - 40)) missed++; } was[k] = false; }
+      }
+    }
+  }
+  assert.ok(swaps > 100, `${swaps} swaps`); assert.ok(missed <= swaps * 0.03, `${missed} of ${swaps} not counted`);
 });
 test('one time limit around many answers gives the same race as a limit on each', () => {
   const hang = { name: 'hang', source: `export function prepare() { return {}; } export function drive(s) { while (s.time > 300); return { corner: 60 }; }` };

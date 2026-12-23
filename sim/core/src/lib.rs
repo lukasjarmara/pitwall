@@ -26,6 +26,8 @@ pub unsafe extern "C" fn track_ready(t: *mut Track) { (*t).ready() }
 #[no_mangle]
 pub extern "C" fn weather_new(seed: u32, hours: f64, start: f64, rain: f64, air: f64) -> *mut Weather { give(Weather::new(seed, hours, start, rain, air)) }
 #[no_mangle]
+pub unsafe extern "C" fn weather_still(w: *const Weather) -> *mut Weather { give((*w).still()) }
+#[no_mangle]
 pub unsafe extern "C" fn weather_free(w: *mut Weather) { drop(Box::from_raw(w)) }
 #[no_mangle]
 pub unsafe extern "C" fn weather_rain(w: *const Weather, h: f64, zone: f64) -> f64 { (*w).rain(h, zone) }

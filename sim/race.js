@@ -1,6 +1,7 @@
-import { clamp, hash } from './util.js';
+import { clamp, hash, rng } from './util.js';
 import { makeWeather, ZONES } from './weather.js';
 import { C, SETUP, CONTROLS, TYRES, CLASSES, cleanControls, cleanSetup, cleanPit, num } from './car.js';
+import { dayNumbers } from './day.js';
 import { core, mem, at, own, during, CAR, RACE } from './engine.js';
 
 // The physics is in core/src. This file sets a race up, shows it to the scripts, carries out their answers and keeps the log.
@@ -81,7 +82,7 @@ export class Race {
     this.log = []; this.passes = []; this.cars = [];
     // Debris is the same for every seating order.
     this.pointer = own(this, 'race_free', core.race_new(this.track.pointer, this.weather.pointer, o.cars.length, this.duration, this.laps, o.wet ?? NaN, hash(this.seed, 'caution'), o.quiet ? 0 : o.cautionEvery ?? 2.2, hash(this.seed, 'sc', '')));
-    this.at = at(this.pointer);
+    this.at = at(this.pointer); mem().set(dayNumbers(o.day), this.at + RACE.day);
     o.cars.forEach((e, i) => core.car_add(this.pointer, e.class === 'hypercar' ? 1 : 0, hash(this.seed, 'car', e.seat ?? i, e.name)));
     this.cars = o.cars.map((e, i) => new Car(this, i, e));
     this.cars.forEach((c, i) => {
@@ -105,7 +106,7 @@ export class Race {
   // What a script knows before the race.
   brief(c, e) {
     const o = this.o; c.gate.open = true;
-    return { track: publicTrack(this.track), class: c.cls, classes: Object.fromEntries(Object.entries(CLASSES).map(([k, v]) => [k, { typicalLap: v.lap }])), race: { minutes: o.minutes ?? null, laps: o.laps ?? null, startHour: this.weather.start, cars: o.cars.length, grid: c.i + 1 }, limits: { tank: C.tank }, setup: pitTimes(), forecast: this.weather.forecast(0), air: this.weather.airAt(0), trackTemp: this.weather.trackAt(0), wet: this.wet, practice: e.practice ?? practiceFor(this.track, this.weather, 100, c.cls, c.gate), memory: c.memory };
+    return { track: publicTrack(this.track), class: c.cls, classes: Object.fromEntries(Object.entries(CLASSES).map(([k, v]) => [k, { typicalLap: v.lap }])), race: { minutes: o.minutes ?? null, laps: o.laps ?? null, startHour: this.weather.start, cars: o.cars.length, grid: c.i + 1 }, limits: { tank: C.tank }, setup: pitTimes(), forecast: this.weather.forecast(0), air: this.weather.airAt(0), trackTemp: this.weather.trackAt(0), wet: this.wet, practice: e.practice ?? practiceFor(this, c), memory: c.memory };
   }
   fault(c, x) { c.errors = (c.errors ?? 0) + 1; try { c.error = String(x); } catch { c.error = 'unknown error'; } }
   note(c, type, text, extra) { if (!this.o.quiet) this.log.push({ t: +this.t.toFixed(1), car: c ? c.i : -1, type, text, lap: c ? c.lap : null, ...extra }); }
@@ -135,7 +136,7 @@ export class Race {
     };
   }
   ask(i) {
-    const c = this.cars[i];
+    const c = this.cars[i]; this.o.onCorner?.(c);
     try {                                                          // reading the answer can fail as well as making it
       const r = c.script.drive?.(this.view(c)); if (!r || typeof r !== 'object') return;
       const ctl = cleanControls(r, c.ctl), bias = cleanSetup({ brakeBias: r.brakeBias }, c.setup).brakeBias, plans = 'pit' in r, pit = plans && cleanPit(r.pit), say = r.say ? String(r.say).slice(0, 140) : c.say;
@@ -170,7 +171,7 @@ export class Race {
         this.passes.push({ t: this.t, by: i, on: a, s: from, end: F[this.at + RACE.passEnd], corner: F[this.at + RACE.passCorner], straight: !!T.open[Math.floor(from / T.ds) % T.n], free: b !== 0 });
         return this.note(c, 'pass', `Passes ${this.cars[a].name}, ${where(T, from)}`, { other: a, s: Math.round(from) });
       }
-      case 13: c.laps.push(a);
+      case 13: c.laps.push(a); this.o.onLap?.(c);
     }
   }
   stopped(c, time) {
@@ -215,13 +216,22 @@ export function where(T, s) {
 const pitTimes = () => Object.fromEntries(Object.entries(SETUP).map(([k, v]) => [k, { secondsInPit: v.pit ?? null }]));
 export const publicTrack = T => ({ name: T.name, length: Math.round(T.n * T.ds), corners: T.corners.map(c => ({ name: c.name, direction: c.turn > 0 ? 'left' : 'right', radius: c.radius, straightBefore: c.approach, entrySpeed: c.entry, cornerSpeed: c.speed, passing: c.passing })) });
 
-// Practice: a few laps alone on the track. A script gets 100 laps in all before each race.
-export function practiceFor(track, weather, budget = 100, cls = 'gt3', gate = { open: true }) {
-  let left = budget;
-  return ({ setup, tyre, fuel, controls, laps = 3, air, wet = 0 } = {}) => {
-    if (left < 1 || !gate.open) return null; laps = clamp(Math.round(num(laps, 3)), 1, left); left -= laps; air = num(air, weather.airAt(0) + 2); wet = clamp(num(wet, 0));
-    const r = new Race({ track, laps, seed: 7, quiet: true, rain: 0, air, wet, cars: [{ name: 'practice', class: cls, setup, tyre, fuel: fuel ?? 60, script: { drive: s => typeof controls === 'function' ? controls(s) : controls } }] });
-    r.run(); const c = r.cars[0];
-    return { laps: c.laps, average: c.laps.reduce((a, b) => a + b, 0) / c.laps.length, best: c.best, fuelPerLap: c.fuelUsed / Math.max(1, c.d / r.L), tyreTemp: c.tyres.T.map(Math.round), tyreWear: c.tyres.wear.map(x => +(x * 100).toFixed(1)), engineTemp: Math.round(c.Teng), brakeTemp: c.Tbrk.map(Math.round), floor: Math.round(c.floor * 100), lapsLeft: left, ...(c.error ? { error: c.error } : {}) };
+// Practice: laps alone on the real track, in the weather of the start. A script gets PRACTICE laps in all before each race.
+export const PRACTICE = 30;
+export function practiceFor(race, car) {
+  const { track, weather, seed, o } = race, wet = race.wet, still = weather.still(), GRIP = dayNumbers(o.day)[0]; let left = PRACTICE, run = 0;
+  return ({ setup, tyre, fuel, controls, laps = 3, lead } = {}) => {
+    if (left < 1 || !car.gate.open) return null; laps = clamp(Math.round(num(laps, 3)), 1, left); left -= laps;
+    // No two laps are the same: the grip of the track changes by a hair, about 0.1 s a lap.
+    const own = hash(seed, 'practice', car.name, car.cls, ++run), r = rng(own), hair = q => { mem()[q.at + RACE.day] = GRIP * (1 + 0.0016 * (r() + r() + r() - 1.5)); }, history = [], me = { name: 'practice', class: car.cls, setup, tyre, fuel: fuel ?? 60, seat: 0, script: { drive: s => typeof controls === 'function' ? controls(s) : controls } }, cars = [me];
+    // A car of the same team to follow. It takes over whatever `lead` does not say, starts just in front and costs no laps. The script's car stays behind it unless `lead.pass` is set.
+    if (lead) { const pace = lead.controls ?? (typeof controls === 'function' ? {} : controls); cars.unshift({ ...me, name: 'lead', seat: 1, setup: lead.setup ?? setup, tyre: lead.tyre ?? tyre, fuel: lead.fuel ?? me.fuel, script: { drive: () => pace } }); }
+    let slips = 0, hits = 0;
+    const q = new Race({ track, laps, seed: own, quiet: true, weather: still, wet: wet.reduce((a, b) => a + b) / wet.length, day: o.day, onLap(c) {
+      if (c.name !== 'practice') return;
+      history.push({ time: c.last, fuel: tenth(c.fuel), tyreTemp: c.list('T', 4).map(Math.round), tyreWear: c.list('wear', 4).map(x => tenth(x * 100)), engineTemp: Math.round(c.Teng), brakeTemp: c.Tbrk.map(Math.round), mistake: c.mistakes > slips, floorHit: c.bottomed > hits, ...(lead ? { gap: tenth((q.cars[0].d - c.d) / (q.L / c.last)) } : {}) }); slips = c.mistakes; hits = c.bottomed; hair(q);
+    }, cars });
+    const c = q.cars.at(-1); if (lead && !lead.pass) c.write('stay', [1]); hair(q); q.run();
+    return { laps: c.laps, average: c.laps.reduce((a, b) => a + b, 0) / c.laps.length, best: c.best, fuelPerLap: c.fuelUsed / Math.max(1, c.d / q.L), tyreTemp: c.tyres.T.map(Math.round), tyreWear: c.tyres.wear.map(x => tenth(x * 100)), engineTemp: Math.round(c.Teng), brakeTemp: c.Tbrk.map(Math.round), floor: Math.round(c.floor * 100), history, lapsLeft: left, ...(c.error ? { error: c.error } : {}) };
   };
 }

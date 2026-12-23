@@ -67,16 +67,55 @@ pub fn derive(s: &[f64; 10], k: &Class) -> Derived {
     }
 }
 
+// How this weekend differs from the simulator, in the order sim/day.js lists it. Factors are 1 and shifts are 0 when it does not.
+pub mod day {
+    pub const GRIP: usize = 0;
+    pub const TYRE_GRIP: usize = 1; // one for each kind of tyre
+    pub const TYRE_WEAR: usize = 5;
+    pub const TYRE_BEST: usize = 9; // shift
+    pub const DROP: usize = 13;
+    pub const CLIFF: usize = 14; // shift
+    pub const TYRE_HEAT: usize = 15;
+    pub const DRYING: usize = 16;
+    pub const SLIPSTREAM: usize = 17;
+    pub const DIRTY_AIR: usize = 18;
+    pub const TRAFFIC_HEAT: usize = 19;
+    // then these for each class
+    pub const CARS: usize = 20;
+    pub const EACH: usize = 11;
+    pub const DRAG: usize = 0;
+    pub const DOWNFORCE: usize = 1;
+    pub const POWER: usize = 2;
+    pub const FUEL: usize = 3;
+    pub const COOLING: usize = 4;
+    pub const ENGINE_WEAR: usize = 5;
+    pub const BRAKE_HEAT: usize = 6;
+    pub const PAD_WEAR: usize = 7;
+    pub const BALANCE: usize = 8; // shift
+    pub const BIAS: usize = 9; // shift
+    pub const CLEARANCE: usize = 10; // shift
+    pub const COUNT: usize = CARS + 2 * EACH;
+    pub fn same() -> [f64; COUNT] {
+        let mut d = [1.0; COUNT];
+        for i in 0..4 { d[TYRE_BEST + i] = 0.0; }
+        d[CLIFF] = 0.0;
+        for c in 0..2 { for x in [BALANCE, BIAS, CLEARANCE] { d[CARS + c * EACH + x] = 0.0; } }
+        d
+    }
+}
+pub type Day = [f64; day::COUNT];
+
 // Grip of one tyre. Order: front left, front right, rear left, rear right. `slick` is what a wet track costs a dry tyre.
-pub fn tyre_grip(kind: usize, t: f64, w: f64, p: f64, wet: f64, slick: f64) -> f64 {
+pub fn tyre_grip(day: &Day, kind: usize, t: f64, w: f64, p: f64, wet: f64, slick: f64) -> f64 {
     let k = &TYRES[kind];
-    let dt = t - k.best;
+    let dt = t - (k.best + day[day::TYRE_BEST + kind]);
+    let old = w - day[day::CLIFF];
     let mut g = k.grip * (1.0 - min(0.22, if dt < 0.0 { sq(dt / 90.0) } else { sq(dt / 68.0) }));
-    g *= 1.0 - 0.055 * w - if w > 0.72 { 0.32 * sq((w - 0.72) / 0.28) } else { 0.0 };
+    g *= 1.0 - 0.055 * day[day::DROP] * w - if old > 0.72 { 0.32 * sq((old - 0.72) / 0.28) } else { 0.0 };
     let hot = (1.2 + 0.005 * p) * (t + 273.0) / 293.0;
     g *= 1.0 - min(0.09, sq((hot - 1.8) / 0.75));
     g *= if kind == WET { 1.0 + 0.02 * min(1.0, wet * 3.0) - 0.16 * wet } else { slick };
-    max(0.3, g)
+    max(0.3, g * day[day::TYRE_GRIP + kind])
 }
 
 // JavaScript reads and writes these fields by name; `layout` tells it where each one is. Every one is a 64-bit number.
@@ -91,7 +130,7 @@ pub(crate) use shared;
 shared!(Car, CAR_FIELDS {
     cls, d, v, s, seg, mode, fuel, fuelUsed, tyre, tyreLaps, Teng, engine, pads, damage, floor, slow, slowFor, balanceNow,
     warnings, penalty, stops, passes, passed, mistakes, lap, lapStart, last, best, done, out_, status, pit, side, hold, bottomed, stuck,
-    wish, wishFuel, wishTyre, wishRepair, wishPads, stopTime, stopPenalty, stopAdd, stopTyre, stopPads, stopRepair,
+    wish, wishFuel, wishTyre, wishRepair, wishPads, stopTime, stopPenalty, stopAdd, stopTyre, stopPads, stopRepair, stay,
 } [ T 4, wear 4, Tbrk 2, setup 10, ctl 8, wishSetup 10, stopFrom 10, stopTo 10 ] private {
     k: &'static Class, der: Derived, rnd: Rng, i: usize, plan: Vec<f32>, heat: [f64; 4], pw: f64, bw: f64,
     out_exit: f64, out_engine: f64, tow: f64, dirty: f64, spin: f64, pit_left: f64, hold_until: f64, dive: f64, from: f64, tried: f64,
