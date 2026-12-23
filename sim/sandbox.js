@@ -6,17 +6,28 @@ const INSIDE = `(() => {
   const { parse, stringify } = JSON, memory = {}; let practise;
   delete globalThis.Date; delete globalThis.Promise; delete Math.random; delete globalThis.WebAssembly; delete globalThis.SharedArrayBuffer; delete globalThis.Atomics; delete globalThis.console;
   let controls, own;
+  const guard = f => text => { try { return '+' + f(text); } catch (e) { try { return '-' + String(e?.message ?? e); } catch { return '-unknown error'; } } };
   return {
     api(host) { practise = host; },
     ask(s) { s = parse(s); s.memory = own; return stringify(controls(s)) ?? 'null'; },
-    prepare(b) {
+    prepare: guard(b => {
       b = parse(b); b.memory = memory;
       b.practice = (o = {}) => { const mine = typeof o.controls === 'function', was = controls, had = own; own = {}; if (mine) controls = o.controls; try { return parse(practise(stringify({ ...o, controls: mine ? null : o.controls }), mine)); } finally { controls = was; own = had; } };
       return stringify(__script.prepare?.(b)) ?? 'null';
-    },
-    drive(s) { s = parse(s); s.memory = memory; return stringify(__script.drive?.(s)) ?? 'null'; },
+    }),
+    drive: guard(s => { s = parse(s); s.memory = memory; return stringify(__script.drive?.(s)) ?? 'null'; }),
   };
 })()`;
+
+// A time limit costs more than most answers do. So a race can put one limit around many calls instead of one around each.
+// `work` is cut off after `ms`, wherever it is. False means that it was cut off or that a script took longer than its own limit:
+// what `work` did is then worthless, and has to be done again from the start without this, which switches off the script to blame.
+let shared = false, slow = false;
+const outer = vm.createContext({ work: null }), start = new vm.Script('work()');
+export function sharedLimit(ms, work) {
+  outer.work = work; shared = true; slow = false;
+  try { start.runInContext(outer, { timeout: ms }); return !slow; } catch (e) { if (e?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return false; throw e; } finally { shared = false; outer.work = null; }
+}
 
 export function sandbox(source, file = 'script.js') {
   if (/^\s*import\b/m.test(source)) throw new Error('A script is one file and cannot import anything');
@@ -28,9 +39,11 @@ export function sandbox(source, file = 'script.js') {
   const inside = run(INSIDE, LIMIT.load, 'border.js');
   const body = source.replace(/(^|[;}])(\s*)export\s+(?=(async\s+)?(const|let|var|function)\b)/gm, '$1$2');
   run(`const __script = (() => { 'use strict'; ${body}\n;return { name: typeof name === 'undefined' ? null : String(name), prepare: typeof prepare === 'undefined' ? null : prepare, drive: typeof drive === 'undefined' ? null : drive }; })();`, LIMIT.load, file);
-  // Runs one of the inside functions under a time limit. Only text goes in and only text comes out.
-  const go = new vm.Script(`(() => { try { return '+' + __call(__text); } catch (e) { return '-' + String(e?.message ?? e); } })()`, { filename: file });
-  const call = (what, value) => { ctx.__call = inside[what]; ctx.__text = JSON.stringify(value); const r = go.runInContext(ctx, { timeout: LIMIT[what] }); if (typeof r !== 'string') throw new Error('No usable answer'); if (r[0] === '-') throw new Error(r.slice(1, 200)); return JSON.parse(r.slice(1)); };
+  // Runs one of the inside functions. Only text goes in and only text comes out. The guard is made before the script loads.
+  const go = new vm.Script(`__call(__text)`, { filename: file });
+  const limited = (what, text) => { ctx.__call = inside[what]; ctx.__text = text; return go.runInContext(ctx, { timeout: LIMIT[what] }); };
+  const direct = (what, text) => { const from = performance.now(), r = inside[what](text); if (performance.now() - from > LIMIT[what]) slow = true; return r; };
+  const call = (what, value) => { const text = JSON.stringify(value), r = shared && what === 'drive' ? direct(what, text) : limited(what, text); if (typeof r !== 'string') throw new Error('No usable answer'); if (r[0] === '-') throw new Error(r.slice(1, 200)); return JSON.parse(r.slice(1)); };
   let dead = null;
   const safe = (what, value) => {
     if (dead) throw new Error(dead);

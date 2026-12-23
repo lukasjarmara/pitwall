@@ -1,5 +1,5 @@
 // Puts contestants on the grid among the house drivers and runs one race.
-import fs from 'fs'; import { Race, loadTrack } from '../sim/race.js'; import { FIELD, HYPER } from '../scripts/house.js'; import { sandbox } from '../sim/sandbox.js';
+import fs from 'fs'; import { Race, loadTrack } from '../sim/race.js'; import { FIELD, HYPER } from '../scripts/house.js'; import { sandbox, sharedLimit } from '../sim/sandbox.js';
 export const track = loadTrack(JSON.parse(fs.readFileSync(new URL('../tracks/spa.json', import.meta.url))));
 const HOUSE = { hypercar: [1, 3, 0, 2, 4].map(i => HYPER[i]), gt3: [6, 8, 9, 11, 3, 2, 7, 10, 5].map(i => FIELD[i]) }, SIZE = { hypercar: 6, gt3: 10 };
 // contestants: [{ name, source }] in the order they line up. Each enters one car in each class; the rest of the grid is house drivers.
@@ -12,7 +12,13 @@ export function setUp({ contestants, start, minutes, rain, hour, seed }) {
   }
   return { race: new Race({ track, minutes, seed, rain, start: hour, cars }), team };
 }
+// Five minutes of racing at a time under one limit, about a hundred times what they need. If that ends badly, the whole race is run again with a limit on every answer.
+function finish(o) {
+  const all = setUp(o); if (o.strict || o.contestants.some(c => c.script)) { all.race.run(); return all; }
+  while (!all.race.finished) if (!sharedLimit(5000, () => all.race.advance(300))) return finish({ ...o, strict: true });
+  return all;
+}
 export function runRace(o) {
-  const { race, team } = setUp(o), res = race.run();
+  const { race, team } = finish(o), res = race.result();
   return res.map(x => ({ ...x, team: team[x.car] })).filter(x => x.team).map(({ team, class: cls, classPlace, grid, laps, time, status, stops, best, passes, passed, mistakes, warnings, damage, engine, errors, error, car }) => ({ team, class: cls, classPlace, grid, laps, time, status, stops, best, passes, passed, mistakes, warnings, damage, engine, errors, error, contacts: race.log.filter(e => e.type === 'contact' && (e.car === car || e.other === car)).length }));
 }

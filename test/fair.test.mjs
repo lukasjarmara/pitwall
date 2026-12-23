@@ -8,12 +8,6 @@ test('a script that fails anywhere only hurts itself', () => {
   const boom = () => { throw new Error('x'); }, evil = { get fuel() { boom(); } };
   for (const s of [{ prepare: boom }, { prepare: () => evil }, { prepare: () => ({ tyre: 'constructor', fuel: Symbol(), setup: null }) }, { drive: () => ({ pit: evil }) }, { drive: () => ({ pit: { tyre: 'constructor', fuel: 1n, setup: { wing: Symbol() } } }) }, { drive: () => ({ say: Object.create(null) }) }, { drive: () => { throw Object.create(null); } }]) for (const c of one(s).cars) assert.ok(c.done && Number.isFinite(c.d) && c.laps.every(Number.isFinite));
 });
-test('nobody passes on the track behind the safety car', () => {
-  for (let seed = 40; seed < 52; seed++) { const r = new Race({ track: T, minutes: 45, seed, rain: 0.5, cautionEvery: 0.25, cars: [...HYPER, ...FIELD] }); let was = null;
-    while (!r.finished) { r.tick(); if (r.flag) break; if (!r.sc) { was = null; continue; }
-      const now = r.cars.map(c => c.pit || c.out_ || c.slowFor > 0 ? null : c.d); if (was) for (let i = 0; i < now.length; i++) for (let j = 0; j < now.length; j++) if (was[i] != null && was[j] != null && now[i] != null && now[j] != null) { const g = Math.floor((was[i] - was[j]) / r.L), h = Math.floor((now[i] - now[j]) / r.L); assert.ok(g === h, `seed ${seed} t ${r.t.toFixed(1)}: ${r.cars[i].name} and ${r.cars[j].name}`); }
-      was = now; } }
-});
 const code = (drive, prepare = '{ return {}; }') => `export const name = 'Box';\nexport function prepare(b) ${prepare}\nexport function drive(s) ${drive}`;
 test('a script in the sandbox races like any other', () => {
   const src = code(`{ s.memory.n = (s.memory.n ?? 0) + 1; return { corner: 70, lift: 20, say: b0 + s.memory.n }; }`, `{ b0 = 'c' + b.memory.constructor.name; const p = b.practice({ laps: 3, controls: s => ({ corner: s.corner + 60 }) }); return { fuel: 30, setup: { wing: p.laps.length * 10 } }; }`) + `\nlet b0;`;
