@@ -115,7 +115,7 @@ export class Race {
   // What a script knows before the race.
   brief(c, e) {
     const o = this.o; c.gate.open = true;
-    return { track: publicTrack(this.track), class: c.cls, classes: Object.fromEntries(Object.entries(CLASSES).map(([k, v]) => [k, { typicalLap: v.lap }])), race: { minutes: o.minutes ?? null, laps: o.laps ?? null, startHour: this.weather.start, cars: o.cars.length, grid: c.i + 1 }, limits: { tank: C.tank }, setup: pitTimes(), development: { ...c.development }, crew: c.crew ? c.crew.map(x => ({ ...x })) : null, session: o.session ?? 'race', qualifying: o.qualifying?.[c.cls]?.map(x => ({ ...x })) ?? null, forecast: this.weather.forecast(0), air: this.weather.airAt(0), trackTemp: this.weather.trackAt(0), wet: this.wet, practice: e.practice ?? practiceFor(this, c, e.practised), memory: c.memory };
+    return { track: publicTrack(this.track), class: c.cls, classes: Object.fromEntries(Object.entries(CLASSES).map(([k, v]) => [k, { typicalLap: this.track.lap?.[k] ?? v.lap }])), race: { minutes: o.minutes ?? null, laps: o.laps ?? null, startHour: this.weather.start, cars: o.cars.length, grid: c.i + 1 }, limits: { tank: C.tank }, setup: pitTimes(), development: { ...c.development }, crew: c.crew ? c.crew.map(x => ({ ...x })) : null, session: o.session ?? 'race', qualifying: o.qualifying?.[c.cls]?.map(x => ({ ...x })) ?? null, forecast: this.weather.forecast(0), air: this.weather.airAt(0), trackTemp: this.weather.trackAt(0), wet: this.wet, practice: e.practice ?? practiceFor(this, c, e.practised), memory: c.memory };
   }
   fault(c, x) { c.errors = (c.errors ?? 0) + 1; try { c.error = String(x); } catch { c.error = 'unknown error'; } }
   note(c, type, text, extra) { if (!this.o.quiet) this.log.push({ t: +this.t.toFixed(1), car: c ? c.i : -1, type, text, lap: c ? c.lap : null, ...extra }); }
@@ -125,7 +125,7 @@ export class Race {
     const others = []; let me = 0, ahead, behind, classAhead, classBehind;
     for (let p = 0; p < n; p++) {
       const i = F[order + p], o = this.cars[i], a = o.at; if (o === c) { me = p; continue; }
-      const x = { position: p + 1, classPosition: F[place + i], class: o.cls, name: o.name, gap: Math.abs(tenth((F[a + CAR.d] - mine) / Math.max(20, this.L / (F[a + CAR.last] || 140)))), lap: F[a + CAR.lap], lastLap: F[a + CAR.last] || null, tyre: TYRES[F[a + CAR.tyre]], tyreLaps: F[a + CAR.tyreLaps], stops: F[a + CAR.stops], inPit: F[a + CAR.pit] !== 0, driver: o.driver, damaged: F[a + CAR.damage] > 0.15 };
+      const x = { position: p + 1, classPosition: F[place + i], class: o.cls, name: o.name, gap: Math.abs(tenth((F[a + CAR.d] - mine) / Math.max(20, this.L / (F[a + CAR.last] || (T.lap?.gt3 ?? 140))))), lap: F[a + CAR.lap], lastLap: F[a + CAR.last] || null, tyre: TYRES[F[a + CAR.tyre]], tyreLaps: F[a + CAR.tyreLaps], stops: F[a + CAR.stops], inPit: F[a + CAR.pit] !== 0, driver: o.driver, damaged: F[a + CAR.damage] > 0.15 };
       others.push(x);
     }
     ahead = others[me - 1]; behind = others[me];

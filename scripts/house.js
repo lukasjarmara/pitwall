@@ -3,13 +3,15 @@ import { clamp } from '../sim/util.js';
 // Whoever still has to drive most among those who are fresh, and the fastest once all have done their share.
 const next = s => { const fresh = s.crew.filter(d => d.tired < 1.3), all = fresh.length ? fresh : [...s.crew].sort((a, b) => a.tired - b.tired).slice(0, 1), due = d => Math.max(0, d.minimum + 2 - d.minutes) * (d.minimum > 0); return [...all].sort((a, b) => due(b) - due(a) || a.slower - b.slower || a.tired - b.tired)[0].name; };
 const SETUP = { wing: 45, gearing: 45, brakeBias: 52, balance: 52, stiffness: 50, rideHeight: 45, pressureFront: 45, pressureRear: 45, radiator: 45, brakeDucts: 40 };
+// Fuel for a lap goes with the length of the track; the habits were set at Spa.
+const share = b => b.track.length / 6925;
 export function driver(name, st = {}) {
   const S = { pace: 78, attack: 50, defend: 50, lift: 0, limits: 25, engine: 85, tyre: 'medium', wearStop: 70, stint: 1, rainNerve: 0.22, setup: {}, ...st };
   return {
     name, class: S.class ?? 'gt3', style: S,
     script: {
-      qualify: b => ({ setup: { ...SETUP, ...S.setup }, tyre: Math.max(...b.wet) > 0.25 ? 'wet' : 'soft', fuel: 32, controls: { corner: Math.min(82, S.pace + 3), brake: Math.min(82, S.pace + 3), exit: S.pace, engine: 95, limits: 20 } }),
-      prepare: b => ({ setup: { ...SETUP, ...S.setup }, tyre: Math.max(...b.wet) > 0.25 ? 'wet' : S.tyre, driver: b.crew?.[0].name, fuel: b.race.minutes ? Math.min(110, (b.race.minutes * 60 / b.classes[b.class].typicalLap + 2) * 4.3 * S.stint) : Math.min(110, (b.race.laps + 1.5) * 4.3 * S.stint) }),
+      qualify: b => ({ setup: { ...SETUP, ...S.setup }, tyre: Math.max(...b.wet) > 0.25 ? 'wet' : 'soft', fuel: 32 * share(b), controls: { corner: Math.min(82, S.pace + 3), brake: Math.min(82, S.pace + 3), exit: S.pace, engine: 95, limits: 20 } }),
+      prepare: b => ({ setup: { ...SETUP, ...S.setup }, tyre: Math.max(...b.wet) > 0.25 ? 'wet' : S.tyre, driver: b.crew?.[0].name, fuel: b.race.minutes ? Math.min(110, (b.race.minutes * 60 / b.classes[b.class].typicalLap + 2) * 4.3 * share(b) * S.stint) : Math.min(110, (b.race.laps + 1.5) * 4.3 * share(b) * S.stint) }),
       drive(s) {
         const per = s.fuelPerLap ?? 4.2, left = s.lapsLeft ?? s.minutesLeft * 60 / (s.lastLap ?? (s.class === 'gt3' ? 141 : 128)) + 1.2, range = s.fuel / per, wet = (s.wet[0] + s.wet[1] + s.wet[2]) / 3, on = s.tyres.kind;
         const wear = Math.max(...s.tyres.wear), ends = range > left + 0.3;

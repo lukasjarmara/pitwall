@@ -1,0 +1,209 @@
+{
+ "spa": {
+  "name": "Spa-Francorchamps",
+  "survey": "spa-francorchamps",
+  "start": 6800,
+  "kerbs": [
+   [700, 985, 1.7]
+  ],
+  "pit": {
+   "entry": 6360,
+   "box": 6790,
+   "exit": 175
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo and height: Service public de Wallonie, CC BY 4.0. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["La Source", 25, 62, 100],
+   ["Eau Rouge", 690, 728, 765],
+   ["Raidillon", 780, 850, 985],
+   ["Les Combes", 2060, 2105, 2140],
+   ["Les Combes exit", 2140, 2180, 2220],
+   ["Malmedy", 2285, 2335, 2385],
+   ["Bruxelles", 2640, 2735, 2825],
+   ["Speaker’s Corner", 2920, 2965, 3015],
+   ["Pouhon", 3440, 3560, 3820],
+   ["Fagnes", 4115, 4190, 4260],
+   ["Fagnes exit", 4265, 4330, 4405],
+   ["Campus", 4570, 4620, 4680],
+   ["Paul Frère", 4770, 4850, 4910],
+   ["Blanchimont 1", 5470, 5545, 5665],
+   ["Blanchimont 2", 5790, 5865, 5925],
+   ["Bus Stop", 6385, 6412, 6445],
+   ["Bus Stop exit", 6445, 6475, 6510]
+  ]
+ },
+ "interlagos": {
+  "name": "Interlagos",
+  "survey": "candidates/interlagos",
+  "start": 4019,
+  "lap": {"gt3": 93, "hypercar": 85},
+  "pit": {
+   "entry": 3639,
+   "box": 3989,
+   "exit": 109
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo: Prefeitura do Município de São Paulo, GeoSampa 2020, CC BY-SA 4.0. Height: Prefeitura de São Paulo, PMSP LiDAR 2017, CC BY-SA 4.0. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["Senna S", 4284, 69, 119],
+   ["Senna S exit", 124, 159, 214],
+   ["Curva do Sol", 224, 249, 509],
+   ["Descida do Lago", 1039, 1119, 1200],
+   ["Descida do Lago exit", 1210, 1330, 1429],
+   ["Ferradura", 1659, 1839, 1959],
+   ["Laranjinha", 1979, 2059, 2104],
+   ["Pinheirinho", 2109, 2164, 2294],
+   ["Bico de Pato", 2314, 2479, 2544],
+   ["Mergulho", 2574, 2654, 2824],
+   ["Junção", 2909, 2959, 3040],
+   ["Subida dos Boxes", 3230, 3380, 3484]
+  ]
+ },
+ "le-mans": {
+  "name": "Le Mans",
+  "survey": "le-mans-sarthe",
+  "start": 3905,
+  "lap": {"gt3": 238, "hypercar": 212},
+  "pit": {
+   "entry": 3505,
+   "box": 3875,
+   "exit": 4285
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo: IGN, BD ORTHO, Licence Ouverte 2.0. Height: IGN LiDAR HD, Licence Ouverte 2.0. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["Dunlop Curve", 4440, 4560, 4625],
+   ["Dunlop Chicane", 4690, 4745, 4775],
+   ["Dunlop Chicane exit", 4780, 4810, 4865],
+   ["Dunlop descent", 5085, 5145, 5250],
+   ["Esses", 5290, 5385, 5450],
+   ["Esses exit", 5465, 5495, 5630],
+   ["Tertre Rouge", 5750, 5820, 5905],
+   ["First chicane", 7895, 7960, 7988],
+   ["First chicane middle", 7995, 8030, 8100],
+   ["First chicane exit", 8115, 8140, 8230],
+   ["Second chicane", 9865, 9936, 9966],
+   ["Second chicane middle", 9976, 10016, 10081],
+   ["Second chicane exit", 10096, 10116, 10211],
+   ["Mulsanne", 11601, 11666, 11721],
+   ["Indianapolis entry", 13486, 13581, 13641],
+   ["Indianapolis", 50, 115, 195],
+   ["Arnage", 395, 435, 490],
+   ["Porsche Curves 1", 1665, 1815, 1925],
+   ["Porsche Curves 2", 1985, 2270, 2320],
+   ["Porsche Curves 3", 2360, 2430, 2615],
+   ["Porsche Curves 4", 2650, 2705, 2805],
+   ["Ford Chicane 1", 3475, 3525, 3555],
+   ["Ford Chicane 2", 3560, 3585, 3630],
+   ["Ford Chicane 3", 3640, 3680, 3700],
+   ["Ford Chicane 4", 3705, 3725, 3765]
+  ]
+ },
+ "cota": {
+  "name": "Circuit of the Americas",
+  "survey": "cota",
+  "start": 3490,
+  "lap": {"gt3": 126, "hypercar": 115},
+  "pit": {
+   "entry": 3160,
+   "box": 3460,
+   "exit": 3940
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo: USDA NAIP via USGS The National Map, public domain. Height: USGS 3DEP via Mapterhorn, public domain. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["Turn 1", 4080, 4160, 4220],
+   ["Turn 2", 4270, 4395, 4510],
+   ["Turn 3", 4580, 4655, 4690],
+   ["Turn 4", 4710, 4750, 4790],
+   ["Turn 5", 4800, 4840, 4895],
+   ["Turn 6", 4910, 5065, 5125],
+   ["Turn 7", 5145, 5210, 5285],
+   ["Turn 8", 5305, 5385, 5440],
+   ["Turn 9", 5445, 5475, 25],
+   ["Turn 10", 105, 160, 240],
+   ["Turn 11", 505, 585, 630],
+   ["Turn 12", 1710, 1780, 1830],
+   ["Turns 13 and 14", 1885, 2010, 2140],
+   ["Turn 15", 2160, 2260, 2345],
+   ["Turns 16 to 18", 2405, 2555, 2880],
+   ["Turn 19", 2945, 3020, 3120],
+   ["Turn 20", 3270, 3320, 3400]
+  ]
+ },
+ "fuji": {
+  "name": "Fuji",
+  "survey": "fuji",
+  "start": 3863,
+  "lap": {"gt3": 99, "hypercar": 91},
+  "pit": {
+   "entry": 3413,
+   "box": 3833,
+   "exit": 4313
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo and height: Geospatial Information Authority of Japan, Public Data License 1.0. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["TGR Corner", 4558, 61, 266],
+   ["Coca-Cola Corner", 536, 596, 701],
+   ["100R", 741, 1092, 1192],
+   ["Hairpin", 1237, 1347, 1482],
+   ["300R", 1562, 1617, 1797],
+   ["Dunlop", 2097, 2142, 2185],
+   ["Dunlop exit", 2190, 2212, 2267],
+   ["Turn 13", 2277, 2467, 2532],
+   ["GR Supra Corner", 2547, 2717, 2812],
+   ["Panasonic Corner", 2837, 3013, 3103]
+  ]
+ },
+ "barcelona": {
+  "name": "Barcelona-Catalunya",
+  "survey": "barcelona-catalunya",
+  "start": 1667,
+  "lap": {"gt3": 106, "hypercar": 97},
+  "pit": {
+   "entry": 1337,
+   "box": 1637,
+   "exit": 2007
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo: PNOA, CC BY 4.0, scne.es. Height: IGN España via Mapterhorn, CC BY 4.0. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["Elf", 2452, 2532, 2577],
+   ["Elf exit", 2587, 2617, 2698],
+   ["Renault", 2723, 2788, 3133],
+   ["Repsol", 3318, 3418, 3648],
+   ["Seat", 3723, 3823, 3903],
+   ["Würth", 4053, 4238, 4298],
+   ["Würth exit", 4308, 4328, 4403],
+   ["Campsa", 4493, 4593, 66],
+   ["La Caixa", 476, 546, 596],
+   ["Turn 11", 616, 661, 697],
+   ["Banc Sabadell", 707, 787, 937],
+   ["Europcar", 1002, 1052, 1117],
+   ["Chicane", 1132, 1182, 1207],
+   ["Chicane exit", 1212, 1232, 1262],
+   ["New Holland", 1290, 1370, 1502]
+  ]
+ },
+ "monza": {
+  "name": "Monza",
+  "survey": "monza",
+  "start": 679,
+  "lap": {"gt3": 112, "hypercar": 101},
+  "pit": {
+   "entry": 449,
+   "box": 649,
+   "exit": 1109
+  },
+  "credit": "Edges, height and banking measured with kerbline. Photo: Regione Lombardia, CC BY 4.0. Height: MASE, Geoportale Nazionale, CC BY 4.0. Route: © OpenStreetMap contributors, ODbL 1.0.",
+  "corners": [
+   ["Rettifilo", 1579, 1614, 1634],
+   ["Rettifilo exit", 1639, 1664, 1704],
+   ["Curva Grande", 1984, 2139, 2334],
+   ["Roggia", 2799, 2829, 2855],
+   ["Roggia exit", 2860, 2879, 2914],
+   ["Lesmo 1", 3144, 3239, 3349],
+   ["Lesmo 2", 3514, 3574, 3624],
+   ["Ascari", 4594, 4639, 4684],
+   ["Ascari middle", 4694, 4724, 4799],
+   ["Ascari exit", 4809, 4844, 4904],
+   ["Parabolica", 5774, 89, 389]
+  ]
+ }
+}

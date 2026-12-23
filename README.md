@@ -1,6 +1,6 @@
 # Pitwall
 
-A race simulator where strategy scripts written by AI models compete at Spa, and the pit wall screens they designed to watch it.
+A race simulator where strategy scripts written by AI models compete at Spa and six other WEC tracks, and the pit wall screens they designed to watch it.
 
 - `RULES.md`: what a strategy script controls and sees.
 - `feed/FEED.md`: the data a pit wall screen gets. `feed/BRIEF.md`: the design brief.
@@ -15,11 +15,11 @@ A race simulator where strategy scripts written by AI models compete at Spa, and
 | `node tools/sweep.mjs hypercar` | lap time against every setup slider |
 | `node tools/worth.mjs` | which setup changes are worth the pit time |
 | `node feed/record.mjs 60 3 1.1 feed/race.js 19` | records a race for the screens |
-| `python3 tools/build_track.py <survey> tracks/spa.json` | builds the track from a kerbline survey (needs numpy and scipy) |
+| `python3 tools/build_track.py <kerbline data> spa le-mans …` | builds the tracks in `tools/circuits.json` from kerbline surveys (needs numpy and scipy) |
 
 `sim/` is the simulator; `sim/weekend.js` runs qualifying. The physics is written in Rust (`sim/core/`) and compiled to WebAssembly inside `sim/core.js`, so it runs in Node and in a browser with nothing to install. After a change in `sim/core/`, run `node tools/core.mjs` (needs Rust with the `wasm32-unknown-unknown` target). `test/reference/` is the original JavaScript simulator (with two changes since: new tyres start at air temperature, and tyres wear faster with a later cliff); a test checks that a lone car drives the same race in both to the last digit, so a change to the physics means retiring that test. Races with traffic differ, because the original let cars drive through each other when a pass had failed. `sim/day.js` makes the real track differ from the simulator, a little differently every weekend. Everything runs in a browser except `sandbox.js`, which loads scripts from the AI models so they can only touch what the rules allow. The car is a believable racing game, not an engineering model: the numbers are tuned so a GT3 laps Spa in about 2:19 and a Hypercar in about 2:06.
 
-Track: measured with kerbline. Photo and height © Service public de Wallonie, CC BY 4.0. Route © OpenStreetMap contributors, ODbL 1.0.
+Tracks: Spa, Le Mans, COTA, Fuji, Interlagos, Barcelona (with its old last chicane) and Monza, measured with kerbline. Each file in `tracks/` names its photo and height sources under `credit`. Routes and pit lanes © OpenStreetMap contributors, ODbL 1.0. `contest/league.mjs --track fuji` races there.
 
 ## Contest
 

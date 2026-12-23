@@ -1,8 +1,8 @@
 // What a team records of its own car: every lap and the time through every corner.
 const top = (a, b) => Math.max(a, ...b), r1 = x => Math.round(x * 10) / 10;
 export const COLUMNS = ['lap', 'time', 'classPosition', 'fuel', 'tyre', 'tyreLaps', 'wear', 'frontTemp', 'rearTemp', 'enginePeak', 'engineHealth', 'brakePeak', 'pads', 'damage', 'floor', 'mistakes', 'warnings', 'stops', 'air', 'wet', 'safetyCar', 'driver'];
-export function telemetry(team) {
-  const T = team.map(t => t && { laps: [], corners: Array.from({ length: 17 }, () => 0), peak: 0, brake: 0, hot: 0, wear: 0, was: null, sc: 0 });
+export function telemetry(team, corners) {
+  const T = team.map(t => t && { laps: [], corners: Array.from({ length: corners }, () => 0), peak: 0, brake: 0, hot: 0, wear: 0, was: null, sc: 0 });
   return {
     corner(c) {
       const x = T[c.i]; if (!x) return; const t = c.race.t;

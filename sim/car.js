@@ -26,6 +26,7 @@ export const leastDriving = (cls, driver, minutes) => minutes >= 1200 ? minutes 
 export const TYRES = ['soft', 'medium', 'hard', 'wet'];
 export const C = { tank: 110, g: 9.81 };
 // Two classes share the track, as in the WEC. `lap` is a typical lap in seconds.
+// `lap`: a normal lap of Spa in seconds. Other tracks bring their own.
 export const CLASSES = { gt3: { name: 'GT3', lap: 140 }, hypercar: { name: 'Hypercar', lap: 126 } };
 // A number, or the old value when it is missing or makes no sense.
 export const num = (x, d) => { if (x == null || x === '') return d; x = Number(x); return Number.isFinite(x) ? x : d; };
