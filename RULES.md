@@ -51,7 +51,7 @@ Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second, tyres 13 s, 
 
 New tyres are not warmed: they come out of the pits at air temperature and need about two laps, more at night, with less grip and more slips until then. Tyres you keep stay warm. The race itself starts after a warm-up lap, with tyres at 65 °C.
 
-Tyres: `soft` is fastest and wears 1.75 times as quickly as `medium`, `hard` 0.62 times. `wet` is only for a wet track. Best temperatures are 84, 91, 98 and 62 °C. A tyre loses grip slowly as it wears, and falls off a cliff above about 85 % wear, where slips get more likely too.
+Tyres: `soft` is fastest and wears 1.75 times as quickly as `medium`, `hard` 0.62 times. `wet` is only for a wet track. Best temperatures are 84, 91, 98 and 62 °C. A tyre loses grip slowly as it wears, and falls off a cliff above about 80 % wear, where slips get more likely too.
 
 An engine above 104 °C loses power, and above 106 °C it wears faster. High `engine` settings wear it too: harmless in a short race, but at 100 it usually fails before 24 hours. Below 62 % health it can fail. Brakes fade above 640 °C. Pads wear with braking, faster above 560 °C, and stop well only above 15 %. One set just lasts 24 hours with normal braking, not with hard braking and little cooling.
 

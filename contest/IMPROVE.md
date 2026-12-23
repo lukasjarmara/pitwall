@@ -5,7 +5,7 @@ Improve your race strategy script. It has to beat two other AI models at Spa-Fra
 - The simulator is no longer exact. In every race the real track and cars differ from it, by amounts you can only find out by driving.
 - Practice is on the real track: 30 laps before each race, with more detail for every lap, and a second car to follow if you want one.
 - New tyres start at air temperature instead of warm, so changing them costs more than the 13 seconds.
-- The tyre cliff starts at about 85 % wear instead of 72 %.
+- Tyres wear about 30 % faster, and the cliff starts at about 80 % wear instead of 72 %.
 - Passing works differently: how far alongside a car gets decides it, cars choose the inside or the outside, and `defend` covers the inside. There is a new control, `line`. In the first round a car that failed to pass could sometimes drive through; now it stays behind.
 
 Your two opponents are improving their scripts in the same way. The events, the starts and the scoring are those of the first round:

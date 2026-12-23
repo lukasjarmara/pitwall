@@ -188,7 +188,7 @@ unsafe fn judge(r: R, c: P, id: usize) {
     let lowest = |a: &[f64; 4]| min(min(min(a[0], a[1]), a[2]), a[3]);
     let highest = |a: &[f64; 4]| max(max(max(a[0], a[1]), a[2]), a[3]);
     let cold = max(0.0, TYRES[(*c).tyre as usize].best + (&(*r).day)[day::TYRE_BEST + (*c).tyre as usize] - 28.0 - lowest(&(*c).T)) / 40.0;
-    let bald = max(0.0, highest(&(*c).wear) - 0.85) / 0.15;
+    let bald = max(0.0, highest(&(*c).wear) - 0.80) / 0.20;
     let slick = if (*c).tyre as usize == WET { z * 0.35 } else { z * 2.2 };
     let close = if (*c).fight { 0.5 } else { 0.0 };
     let night = if w.dark((*r).t / 3600.0) { 0.25 } else { 0.0 };
@@ -691,7 +691,7 @@ unsafe fn slow_tick(r: R) {
                 c.T[i] += (q * 0.0182 * c.k.heat * soft * day[day::TYRE_HEAT] + (air * 0.45 + ground * 0.55 - c.T[i]) * cool) * dt;
                 let over = max(0.0, c.T[i] - (kind.best + day[day::TYRE_BEST + tyre]) - 6.0) / 14.0;
                 let hot = if over > 0.0 { pow(over, 1.6) } else { 0.0 };
-                c.wear[i] = min(1.0, c.wear[i] + q * 2.25e-6 * c.k.wear * kind.wear * soft * stiff * (1.0 + hot) * if wet { 1.0 + 4.5 * unit(1.0 - z * 4.0) } else { 1.0 - 0.6 * z } * dt * day[day::TYRE_WEAR + tyre]);
+                c.wear[i] = min(1.0, c.wear[i] + q * 2.95e-6 * c.k.wear * kind.wear * soft * stiff * (1.0 + hot) * if wet { 1.0 + 4.5 * unit(1.0 - z * 4.0) } else { 1.0 - 0.6 * z } * dt * day[day::TYRE_WEAR + tyre]);
                 c.heat[i] = 0.0;
             }
             c.Teng += (pw / c.k.power * 0.62 - (c.Teng - air) * 0.0062 * c.der.cool * (0.35 + v / 75.0) * (1.0 - 0.38 * c.tow * day[day::TRAFFIC_HEAT])) * dt;

@@ -139,7 +139,7 @@ export class Race {
   judge(c, corner) {
     const r = c.rnd, z = this.wet[this.zone(corner.tight)], fast = clamp(corner.speed / 230), q = c.ctl, over = x => Math.max(0, x - 75) / 25;
     if (this.sc || c.pit || c.done) return;                         // nothing counts after the finish
-    const cold = Math.max(0, TYRES[c.tyres.kind].best - 28 - Math.min(...c.tyres.T)) / 40, bald = Math.max(0, Math.max(...c.tyres.wear) - 0.85) / 0.15;
+    const cold = Math.max(0, TYRES[c.tyres.kind].best - 28 - Math.min(...c.tyres.T)) / 40, bald = Math.max(0, Math.max(...c.tyres.wear) - 0.80) / 0.20;
     const slick = c.tyres.kind === 'wet' ? z * 0.35 : z * 2.2, close = c.fight ? 0.5 : 0, night = this.weather.dark(this.t / 3600) ? 0.25 : 0;
     const push = over(q.corner) ** 2.6 * 5 + over(q.brake) ** 2.8 * 2 * clamp((corner.entry - corner.speed) / 120) + over(q.exit) ** 2.8 * 2.4 * (1 - fast) + 0.15 * q.limits / 100;
     const p = 0.00006 + 0.0034 * push * (1 + 1.6 * cold + 1.6 * bald + slick + close + night + 2 * Math.abs(c.balanceNow || 0) * 3) + 0.0010 * (cold + bald + slick * slick * 0.5) * (0.3 + q.corner / 140) ** 2;
@@ -335,7 +335,7 @@ export class Race {
         const cool = (0.0072 + 0.00011 * v) * (1 + 2.2 * z) * (ty.kind === 'wet' ? 0.85 : 1);
         ty.T[i] += (q * 0.0182 * c.k.heat * soft + (this.air * 0.45 + this.ground * 0.55 - ty.T[i]) * cool) * dt;
         const over = Math.max(0, ty.T[i] - kind.best - 6) / 14, stiff = 0.93 + 0.14 * c.setup.stiffness / 100;
-        ty.wear[i] = Math.min(1, ty.wear[i] + q * 2.25e-6 * c.k.wear * kind.wear * soft * stiff * (1 + over ** 1.6) * (ty.kind === 'wet' ? 1 + 4.5 * clamp(1 - z * 4) : 1 - 0.6 * z) * dt);
+        ty.wear[i] = Math.min(1, ty.wear[i] + q * 2.95e-6 * c.k.wear * kind.wear * soft * stiff * (1 + over ** 1.6) * (ty.kind === 'wet' ? 1 + 4.5 * clamp(1 - z * 4) : 1 - 0.6 * z) * dt);
         c.heat[i] = 0;
       }
       c.Teng += (pw / c.k.power * 0.62 - (c.Teng - this.air) * 0.0062 * c.der.cool * (0.35 + v / 75) * (1 - 0.38 * c.tow)) * dt;

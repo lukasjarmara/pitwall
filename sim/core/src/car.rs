@@ -112,7 +112,7 @@ pub fn tyre_grip(day: &Day, kind: usize, t: f64, w: f64, p: f64, wet: f64, slick
     let dt = t - (k.best + day[day::TYRE_BEST + kind]);
     let old = w - day[day::CLIFF];
     let mut g = k.grip * (1.0 - min(0.22, if dt < 0.0 { sq(dt / 90.0) } else { sq(dt / 68.0) }));
-    g *= 1.0 - 0.055 * day[day::DROP] * w - if old > 0.85 { 0.32 * sq((old - 0.85) / 0.15) } else { 0.0 };
+    g *= 1.0 - 0.055 * day[day::DROP] * w - if old > 0.80 { 0.32 * sq((old - 0.80) / 0.20) } else { 0.0 };
     let hot = (1.2 + 0.005 * p) * (t + 273.0) / 293.0;
     g *= 1.0 - min(0.09, sq((hot - 1.8) / 0.75));
     g *= if kind == WET { 1.0 + 0.02 * min(1.0, wet * 3.0) - 0.16 * wet } else { slick };
