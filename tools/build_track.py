@@ -45,6 +45,8 @@ wid = np.hypot(*(l - r)[:, :2].T); u = (l - r)[:, :2] / wid[:, None]; mid = (l +
 D2 = diags([1., -2., 1., 1., 1.], [-1, 0, 1, n-1, 1-n], shape=(n, n)).tocsr()
 D1 = diags([-1., 1., 1.], [0, 1, 1-n], shape=(n, n)).tocsr()
 lim = np.clip(np.minimum(wid, 17) / 2 - CAR_HALF, .5, None)
+kerb = np.interp(q, [0, 660, 700, 985, 1030, 9999], [0, 0, 1.7, 1.7, 0, 0])   # Eau Rouge and Raidillon are driven over the kerbs
+lim = lim + kerb
 off = np.zeros(n)
 for _ in range(12):   # real bend, not second difference: weigh by how far apart the points end up, and only across the direction of travel
     p = mid + off[:, None] * u

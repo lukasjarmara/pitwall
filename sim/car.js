@@ -30,13 +30,13 @@ export const cleanControls = (c, old) => {
 export function derive(s, k = CLASSES.gt3) {
   const w = s.wing / 100, st = s.stiffness / 100, rh = s.rideHeight / 100, rad = s.radiator / 100, du = s.brakeDucts / 100;
   return {
-    cda: k.cda * (1.0 + 0.30 * w ** 1.25 + 0.055 * rad ** 1.4 + 0.03 * du ** 1.4 + 0.035 * rh),
-    cla: k.cla * (2.45 + 1.35 * w ** 0.85) * (1 + 0.05 * (1 - rh)) * (0.97 + 0.05 * st),
+    cda: k.cda * (0.95 + 0.30 * w + 0.36 * w ** 2.4 + 0.055 * rad ** 1.4 + 0.03 * du ** 1.4 + 0.035 * rh),
+    cla: k.cla * (2.05 + 1.95 * w ** 0.8) * (1 + 0.05 * (1 - rh)) * (0.97 + 0.05 * st),
     vmax: (246 + k.vmax + 0.46 * s.gearing) / 3.6,
     lowGear: 1 - 0.10 * (s.gearing / 100),
     mech: 1 - 0.022 * st ** 1.5,
     under: (s.balance - 50) / 100 + (w - 0.5) * 0.35,      // above 0 the front gives up first, below 0 the rear
-    clearance: 0.018 + 0.034 * rh,
+    clearance: 0.017 + 0.036 * rh,
     spring: 260e3 * (0.7 + 0.8 * st),
     cool: 0.55 + 0.75 * rad, ducts: 0.5 + 0.9 * du,
   };

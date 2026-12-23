@@ -2,7 +2,7 @@ import { clamp, rng, hash } from './util.js';
 import { makeWeather, ZONES } from './weather.js';
 import { C, SETUP, CONTROLS, TYRES, CLASSES, cleanControls, cleanSetup, derive, newTyres, tyreGrip } from './car.js';
 
-const DT = 0.1, SLOW = 5;          // tyres, engine and brakes update every SLOW steps
+const DT = 0.1, SLOW = 5, TOW = 0.20;          // tyres, engine and brakes update every SLOW steps
 const { g, rho, length: LEN } = C;
 
 // Track tables shared by all cars.
@@ -87,9 +87,9 @@ export class Race {
   plan(c) {
     const T = this.track, { n, ds, k, bank, grade, kz } = T, corner = T.corners[c.seg], next = T.corners[(c.seg + 1) % T.corners.length];
     const m = this.mass(c), from = corner.from, len = ((next.end - from + n) % n) + 1, P = c.plan;
-    const cla = c.der.cla * (1 - 0.35 * c.damage - 0.5 * c.floor) * (1 - 0.07 * c.dirty), dn = 0.5 * rho * cla / m;
+    const cla = c.der.cla * (1 - 0.35 * c.damage - 0.5 * c.floor) * (1 - 0.15 * c.dirty), dn = 0.5 * rho * cla / m;
     const q = c.ctl.corner / 100, attack = c.side || c.hold ? 0.985 : 1;
-    const lat = (0.86 + 0.155 * q) * (1 + 0.010 * c.ctl.limits / 100) * attack * (1 - 0.012 * (c.pressured ? c.ctl.defend / 100 : 0));
+    const lat = (0.925 + 0.085 * q) * (1 + 0.010 * c.ctl.limits / 100) * attack * (1 - 0.012 * (c.pressured ? c.ctl.defend / 100 : 0));
     const bias = clamp(1 - 0.35 * Math.abs((c.setup.brakeBias - 52 - (c.fuel / C.tank - 0.5) * 14 + (c.setup.wing - 50) * 0.16) / 100), 0.7, 1);
     const fade = 1 - 0.32 * clamp((Math.max(...c.Tbrk) - 640) / 260), pads = c.pads < 0.15 ? 0.8 : 1;
     const stop = (0.66 + 0.34 * c.ctl.brake / 100) * bias * fade * pads;
@@ -135,11 +135,11 @@ export class Race {
 
   // Chance events, judged once as the car leaves a corner.
   judge(c, corner) {
-    const r = c.rnd, z = this.wet[this.zone(corner.tight)], fast = clamp(corner.speed / 230), q = c.ctl, over = x => Math.max(0, x - 72) / 28;
+    const r = c.rnd, z = this.wet[this.zone(corner.tight)], fast = clamp(corner.speed / 230), q = c.ctl, over = x => Math.max(0, x - 75) / 25;
     if (this.sc || c.pit) return;
     const cold = Math.max(0, TYRES[c.tyres.kind].best - 28 - Math.min(...c.tyres.T)) / 40, bald = Math.max(0, Math.max(...c.tyres.wear) - 0.75) * 4;
     const slick = c.tyres.kind === 'wet' ? z * 0.35 : z * 2.2, close = c.fight ? 0.5 : 0, night = this.weather.dark(this.t / 3600) ? 0.25 : 0;
-    const push = over(q.corner) ** 3 * 1.0 + over(q.brake) ** 3 * 0.8 * clamp((corner.entry - corner.speed) / 120) + over(q.exit) ** 3 * 0.6 * (1 - fast) + 0.15 * q.limits / 100;
+    const push = over(q.corner) ** 2.6 * 5 + over(q.brake) ** 2.8 * 2 * clamp((corner.entry - corner.speed) / 120) + over(q.exit) ** 2.8 * 2.4 * (1 - fast) + 0.15 * q.limits / 100;
     const p = 0.00006 + 0.0034 * push * (1 + 1.6 * cold + 1.6 * bald + slick + close + night + 2 * Math.abs(c.balanceNow || 0) * 3) + 0.0010 * (cold + bald + slick * slick * 0.5) * (0.3 + q.corner / 140) ** 2;
     c.fight = false;
     if (r() < p) {
@@ -156,7 +156,7 @@ export class Race {
     // The dip at Eau Rouge squeezes the car. Too low or too soft and the floor hits the road.
     if (corner.squeeze > 0.0012) {
       const load = (this.mass(c) * corner.squeeze + 0.5 * rho * c.der.cla * 0.55) * c.v ** 2, room = c.der.clearance - load / c.der.spring;
-      if (room < 0) { c.floor = clamp(c.floor - room * 0.055, 0, 0.6); c.bottomed = (c.bottomed ?? 0) + 1; if (r() < -room * 1.2) { c.slow = 0.85; c.slowFor = 1.2; } }
+      if (room < 0) { c.floor = clamp(c.floor - room * 0.4, 0, 0.6); c.bottomed = (c.bottomed ?? 0) + 1; if (r() < -room * 12) { c.slow = 0.85; c.slowFor = 1.2; } }
     }
   }
   caution(why) { if (this.sc || this.flag) return; this.sc = { until: this.t + 260 + rng(hash(this.seed, 'sc', Math.round(this.t / 600)))() * 200 }; this.note(null, 'caution', why === 'crash' ? 'Safety car: stopped car' : 'Safety car: debris on track'); }
@@ -217,7 +217,7 @@ export class Race {
       if (this.sc) { const free = c !== this.scLead(); target = Math.min(target, free ? (gap < 13 ? a.v * 0.97 : gap < 40 ? 36 : 52) : 30); }
       if (c.done) target = Math.min(target, 45);
       // drive
-      const drag = (0.5 * rho * c.der.cda * (1 + 0.25 * c.damage) * (1 - 0.30 * c.tow) * v * v + 0.014 * m * g) / m + g * grade[j];
+      const drag = (0.5 * rho * c.der.cda * (1 + 0.25 * c.damage) * (1 - TOW * c.tow) * v * v + 0.014 * m * g) / m + g * grade[j];
       const cap = c.mu * (g + 0.5 * rho * c.claNow * v * v / m), ay = Math.abs(k[j]) * v * v, use = Math.min(0.99, ay / (cap * 1.02));
       let ax, mode, pw = 0;
       if (v > target + 0.02) { ax = Math.max((target - v) / DT, -cap * Math.sqrt(1 - use * use) * 1.02 - drag); mode = ax < -drag - 0.6 ? 2 : 1; }
@@ -267,13 +267,13 @@ export class Race {
     if (gap < near + 14 && a.slowFor > 0 && a.v < v - 6) { c.side = a; c.resolved = true; c.from = c.s; return; }   // drives round a car in trouble
     const room = ((corner.start - Math.floor(c.s / this.track.ds) + this.track.n) % this.track.n) * this.track.ds, spot = corner.passing > 15 || room > 380 || lapping || a.v < v * 0.86;
     if (open && spot && gap < near + 0.16 * v && (v - a.v > 0.6 - 0.35 * c.ctl.attack / 100 || lapping) && !(a.side && a.side !== c)) {
-      if (!lapping) { const block = a.ctl.defend / 100; if (c.tried !== c.seg) { c.tried = c.seg; c.baulk = c.rnd() < 0.28 * block * (lapped ? 1.4 : 1); } if (c.baulk) { if (gap < near) c.v = Math.min(v, a.v); return; } }
+      if (!lapping) { const block = a.ctl.defend / 100; if (c.tried !== c.seg) { c.tried = c.seg; c.baulk = c.rnd() < 0.22 * block * (lapped ? 1.4 : 1); } if (c.baulk) { if (gap < near) c.v = Math.min(v, a.v); return; } }
       c.side = a; c.resolved = false; c.sideAt = this.t; c.from = c.s; return;
     }
     // out-braking: only into corners where a normal lap brakes hard after a long straight
     if (c.mode !== 2 && a.mode === 2 && !c.braked && gap < near + 0.10 * v * (0.4 + c.ctl.attack / 100)) {
       c.braked = true; const p = corner.passing / 100;
-      if (lapping || (p > 0.12 && c.rnd() < p * (0.15 + 0.75 * c.ctl.attack / 100))) { c.side = a; c.resolved = false; c.sideAt = this.t; c.from = c.s; c.dive = this.t + 2.2; return; }
+      if (lapping || (p > 0.12 && c.rnd() < p * (0.15 + 0.75 * c.ctl.attack / 100) * clamp(0.12 + 0.45 * (v - a.v), 0, 1.15))) { c.side = a; c.resolved = false; c.sideAt = this.t; c.from = c.s; c.dive = this.t + 2.2; return; }
     }
     if (gap < near) { c.v = Math.min(v, a.v * (gap < LEN + 1 ? 0.96 : 0.997)); if (corner.passing < 12) c.stuck = (c.stuck ?? 0) + DT; }
   }
