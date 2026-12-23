@@ -4,6 +4,8 @@ A script is a JavaScript module that drives one car. It is written once and then
 
 ```js
 export const name = 'My strategist';
+export const development = { hypercar: { engine: 40, pits: 60 }, gt3: { tyres: 100 } };         // fixed for every race
+export function qualify(b) { return { setup: { wing: 30 }, tyre: 'soft', fuel: 30, controls: { corner: 80 } }; }  // only where there is qualifying
 export function prepare(b) { return { setup: { wing: 40 }, tyre: 'medium', fuel: 90 }; }      // once, before the race
 export function drive(s) { return { corner: 82, lift: 40, pit: null, say: 'Saving fuel' }; }  // at every corner
 ```
@@ -11,6 +13,43 @@ export function drive(s) { return { corner: 82, lift: 40, pit: null, say: 'Savin
 Anything left out keeps its last value. Numbers outside the range are clamped. If `drive` crashes, the car keeps its last controls; if `prepare` crashes, it starts with every setting at 50, medium tyres and a full tank. The same race with the same scripts always gives the same result.
 
 A script is one file without imports, `async` or `await` (the words may not appear at all, not even in a comment). It has no clock, files, network or `Math.random`, and sees other cars only through what `drive` gets. `drive` may take 250 ms and `prepare` 20 s; a script that runs longer is switched off and the car keeps its last controls.
+
+## Development
+
+Before the first race each of your two cars gets 100 points to develop it, written in `development`. The same split races in every event, from 20 minutes to 24 hours, and nothing can change it later. More than 100 points are scaled down to 100; points you do not spend are lost. A car without `development` has its points spread evenly: that is the car the simulator’s numbers describe, and the house drivers have it too.
+
+| Area | What 100 points are worth, compared with none |
+|---|---|
+| `engine` | 3 % more power, which also burns more fuel and makes more heat |
+| `aero` | 9 % less drag |
+| `cooling` | 40 % more engine cooling, and the engine wears that much slower |
+| `tyres` | 40 % less tyre wear |
+| `fuel` | 17 % less fuel used |
+| `pits` | 55 % less time for all work in a stop except refuelling |
+
+Every point adds a little less than the one before: 25 points give 35 % of the full effect, 50 points 62 %.
+
+## Drivers
+
+In races of six hours or more, three drivers share each car. In shorter ones the car has one driver, as quick as the best of the three, and `crew` is `null`.
+
+| Class | Driver | Slower by about | Mistakes |
+|---|---|---|---|
+| gt3 | `bronze` | 2.2 s a lap | twice as many |
+| | `silver` | 0.7 s | 1.4 times as many |
+| | `pro` | | |
+| hypercar | `first`, `second`, `third` | all the same | |
+
+- Each has a minimum driving time: in six hours 105 minutes for `bronze` and `silver`, in 24 hours six hours for every driver of both classes. A car that finishes with a driver below it counts as not finished. Time in the pits and behind the safety car counts; time after the finish does not.
+- Up to two hours at the wheel cost nothing. Every hour beyond that costs about 0.8 s a lap and half as many mistakes again. An hour of rest takes an hour off.
+- The slower drivers lose more in the wet, and wear the tyres a little less.
+- Choose who starts with `driver` in `prepare`, and who takes over with `driver` in a stop. The change takes 20 s while the car is refuelled, so it costs nothing in a stop with 54 litres or more.
+
+## Qualifying
+
+A WEC weekend has qualifying before a six-hour race. Each class has the track to itself for 12 minutes; the cars leave the garage spread along the lap, on cold tyres. Your best full lap decides where you start in your class. A lap with a track limit warning does not count. The `bronze` drives the GT3. There are no stops, and the car comes to the race as good as new, with whatever `prepare` chooses.
+
+`qualify(b)` gets the same as `prepare` (`session` is `'qualifying'`) and returns `setup`, `tyre`, `fuel`, `driver` (Hypercar) and `controls`: an object, or a function like `drive`. The weather can be different in the race. The 30 practice laps are for both together, and `memory` carries over. Without `qualify`, the car goes out on 50 for every setting, medium tyres and a full tank.
 
 ## What you control at every corner
 
@@ -28,7 +67,7 @@ A script is one file without imports, `async` or `await` (the words may not appe
 | `defend` | the chance of covering the inside when a car comes close, once per corner. It leaves only the outside to the other car, but you take the slower inside line yourself. Also gives way later |
 | `line` | which side to pass on: 1 the inside, 100 the outside, 50 whichever looks better |
 | `brakeBias` | can also be changed here at any time |
-| `pit` | `null`, or a stop at the end of this lap. Ask at `corner` 15 (Bus Stop) at the latest; at 16 the pit entry is already behind you and the stop comes a lap later: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, setup: { wing: 55 } }` |
+| `pit` | `null`, or a stop at the end of this lap. Ask at `corner` 15 (Bus Stop) at the latest; at 16 the pit entry is already behind you and the stop comes a lap later: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, driver: 'silver', setup: { wing: 55 } }` |
 | `say` | one short line shown to viewers: why you are doing this |
 
 ## The car
@@ -47,7 +86,7 @@ Setup, 1–100, chosen in `prepare`. Seconds in the pits to change it later, or 
 | `radiator` | cooler engine, more drag | 5 s |
 | `brakeDucts` | cooler brakes, more drag | 5 s |
 
-Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second, tyres 13 s, brake pads 35 s, and repairs by damage. Each is added to the last. The tank holds 110 litres and a lap takes about 4.
+Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second (or a driver change if that takes longer), tyres 13 s, brake pads 35 s, and repairs by damage. Each is added to the last. The tank holds 110 litres and a lap takes about 4.
 
 New tyres are not warmed: they come out of the pits at air temperature and need about two laps, more at night, with less grip and more slips until then. Tyres you keep stay warm. The race itself starts after a warm-up lap, with tyres at 65 °C.
 
@@ -98,13 +137,14 @@ The rows from drag down differ between the two classes too. `sim/day.js` has the
 
 ## What `prepare(b)` gets
 
-`track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `memory` and `practice`.
+`track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `development`, `crew` (`null`, or each driver’s `name`, `slower`, `mistakes` and `minimum` in minutes), `session`, `qualifying` (`null`, or the `name` and `best` lap of every car in your class, in order), `memory` and `practice`.
 
 ### Practice
 
-`b.practice({ setup, tyre, fuel, controls, laps, lead })` drives on the real track, in the weather at the start of the race, which does not change during practice. You have 30 laps before each race, to split over as many runs as you like, and none during it. Laps differ by about 0.1 s from one to the next, and more after a mistake or a hit on the floor. Every run leaves the garage on new, cold tyres, so its first lap is slower and makes `average` slower.
+`b.practice({ setup, tyre, fuel, controls, laps, lead, driver })` drives on the real track, in the weather at the start of the race, which does not change during practice. You have 30 laps before each race, to split over as many runs as you like, and none during it. Laps differ by about 0.1 s from one to the next, and more after a mistake or a hit on the floor. Every run leaves the garage on new, cold tyres, so its first lap is slower and makes `average` slower.
 
 - `controls` is an object, or a function like `drive` that gets its own empty `memory`; if it crashes, the answer also has `error`.
+- `driver` is who drives, in races with three; the quickest if you do not say (the `bronze` in `qualify`).
 - `lead` puts a second car of your team just in front, for trying out the slipstream and dirty air. It costs no extra laps. `true` makes it a copy of yours; `{ setup, tyre, fuel, controls }` changes it, with `controls` as an object. Your car stays behind it, unless you add `pass: true`.
 
 It returns `laps` (times), `average`, `best`, `fuelPerLap`, `lapsLeft`, the state at the end (`tyreTemp`, `tyreWear`, `engineTemp`, `brakeTemp`, `floor`) and `history`, one entry per lap: `time`, `fuel`, `tyreTemp`, `tyreWear` (percent, four tyres), `engineTemp`, `brakeTemp`, `mistake`, `floorHit`, and with a lead car `gap` in seconds.
@@ -113,6 +153,8 @@ It returns `laps` (times), `average`, `best`, `fuelPerLap`, `lapsLeft`, the stat
 
 - Race: `time`, `minutesLeft` or `lapsLeft` (the other is `null`), `lap`, `position`, `class`, `classPosition`, `safetyCar`, `corner`, `cornerName`
 - Car: `speed`, `fuel`, `fuelPerLap`, `tyres` (`kind`, `laps`, `temp`, `wear`), `engineTemp`, `engineHealth`, `brakeTemp`, `pads`, `damage`, `floor`, `balance` (negative is understeer), `warnings`, `penalty`, `stops`, `setup`, `controls`, `lastLap`, `bestLap`, `pitPlanned`, `alongside` (`null`, or the car next to you: `name`, `class`, `line`, which is yours in the next corner, `inside` or `outside`, and `ahead`, how many car lengths you are in front)
+- Drivers: `driver` (who is in the car) and `crew` (`null`, or as in `prepare` plus `minutes` driven and `tired`, the hours at the wheel less the hours of rest)
+- `session`: `'race'` or `'qualifying'`
 - Weather: `wet`, `rain` (each a list of three parts of the lap), `air`, `trackTemp`, `dark`, `forecast`
-- Rivals: `ahead`, `behind`, `classAhead`, `classBehind`, `rivals`, each with `name`, `class`, `position`, `classPosition`, `gap` in seconds (never negative; compare positions to see who is ahead), `lap`, `lastLap`, `tyre`, `tyreLaps`, `stops`, `inPit` and `damaged`. You cannot see a rival’s fuel or setup
+- Rivals: `ahead`, `behind`, `classAhead`, `classBehind`, `rivals`, each with `name`, `class`, `position`, `classPosition`, `gap` in seconds (never negative; compare positions to see who is ahead), `lap`, `lastLap`, `tyre`, `tyreLaps`, `stops`, `inPit`, `driver` and `damaged`. You cannot see a rival’s fuel, setup or development
 - `memory`: an object that is yours to write to and keeps its contents through the race

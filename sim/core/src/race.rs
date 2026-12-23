@@ -76,7 +76,8 @@ impl Race {
             cls: hyper as i32 as f64, d: -20.0 - i as f64 * 13.0, v: 42.0, s: 0.0, seg: NONE, mode: 0.0, fuel: TANK, fuelUsed: 0.0, tyre: 1.0, tyreLaps: 0.0, Teng: 86.0, engine: 1.0, pads: 1.0,
             damage: 0.0, floor: 0.0, slow: 0.0, slowFor: 0.0, balanceNow: 0.0, warnings: 0.0, penalty: 0.0, stops: 0.0, passes: 0.0, passed: 0.0, mistakes: 0.0, lap: 0.0, lapStart: 0.0, last: 0.0, best: 0.0,
             done: 0.0, out_: 0.0, status: 0.0, pit: 0.0, side: NONE, hold: NONE, lane: 0.0, bottomed: 0.0, stuck: 0.0, wish: 0.0, wishFuel: 0.0, wishTyre: NONE, wishRepair: 0.0, wishPads: 0.0,
-            stopTime: 0.0, stopPenalty: 0.0, stopAdd: 0.0, stopTyre: NONE, stopPads: 0.0, stopRepair: 0.0, stay: 0.0,
+            stopTime: 0.0, stopPenalty: 0.0, stopAdd: 0.0, stopTyre: NONE, stopPads: 0.0, stopRepair: 0.0, stay: 0.0, crew: 0.0, driver: 0.0, wishDriver: NONE, stopDriver: NONE,
+            dev: [1.0; 6], driverPace: [0.0; 3], driverSlips: [1.0; 3], driven: [0.0; 3], tired: [0.0; 3],
             T: [65.0; 4], wear: [0.0; 4], Tbrk: [280.0; 2], setup: [50.0; 10], ctl: [0.0, 80.0, 80.0, 80.0, 80.0, 30.0, 50.0, 50.0, 50.0], wishSetup: [f64::NAN; 10], stopFrom: [0.0; 10], stopTo: [f64::NAN; 10],
             k: &CLASSES[hyper as usize], der: Derived::default(), rnd: Rng(seed), i, plan: vec![0.0; unsafe { (*self.track).n }], heat: [0.0; 4], pw: 0.0, bw: 0.0,
             out_exit: 80.0, out_engine: 80.0, tow: 0.0, dirty: 0.0, spin: 0.0, pit_left: 0.0, hold_until: 0.0, from: 0.0, sized: NONE, nerve: 0.0, guard: NONE, decided: NONE, fought: 0.0,
@@ -94,9 +95,9 @@ impl Race {
 fn of(day: &Day, c: &Car, what: usize) -> f64 { day[day::CARS + c.cls as usize * day::EACH + what] }
 fn derived(day: &Day, c: &Car) -> Derived {
     let mut d = derive(&c.setup, c.k);
-    d.cda *= of(day, c, day::DRAG);
+    d.cda *= of(day, c, day::DRAG) * c.dev[DEV_AERO];
     d.cla *= of(day, c, day::DOWNFORCE);
-    d.cool *= of(day, c, day::COOLING);
+    d.cool *= of(day, c, day::COOLING) * c.dev[DEV_COOLING];
     d.under += of(day, c, day::BALANCE);
     d.clearance += of(day, c, day::CLEARANCE);
     d
@@ -118,6 +119,10 @@ unsafe fn tell(r: R, c: P, kind: i32, a: f64, b: f64) { news(r as usize, if c.is
 // Gap by position at the start of the step: some cars have already moved when the next one looks.
 #[inline(always)]
 unsafe fn diff(r: R, a: P, b: P) -> f64 { let l = (*r).length; let x = wrap((*a).s - (*b).s, l); if x > l / 2.0 { x - l } else { x } }
+
+// Hours at the wheel beyond the two a driver can do without tiring.
+#[inline(always)]
+fn worn_out(c: &Car) -> f64 { if c.crew != 0.0 { max(0.0, c.tired[c.driver as usize] - 2.0) } else { 0.0 } }
 
 // Grip now: overall, plus how evenly the two axles share it.
 unsafe fn grip(r: R, c: &mut Car, wet: f64) -> f64 {
@@ -147,10 +152,13 @@ unsafe fn plan(r: R, c: &mut Car) {
     let dn = 0.5 * RHO * cla / m;
     let q = c.ctl[CORNER] / 100.0;
     let lat = (0.925 + 0.085 * q) * (1.0 + 0.010 * c.ctl[LIMITS] / 100.0);
+    // what this driver leaves on the table in corners and under braking
+    let short = c.driverPace[c.driver as usize] * (1.0 + 0.6 * max(max((*r).wet[0], (*r).wet[1]), (*r).wet[2])) + 0.005 * worn_out(c);
+    let lat = lat * (1.0 - short);
     let bias = clamp(1.0 - 0.35 * ((c.setup[BIAS] - 52.0 - of(&(*r).day, c, day::BIAS) - (c.fuel / TANK - 0.5) * 14.0 + (c.setup[WING] - 50.0) * 0.16) / 100.0).abs(), 0.7, 1.0);
     let fade = 1.0 - 0.32 * unit((max(c.Tbrk[0], c.Tbrk[1]) - 640.0) / 260.0);
     let pads = if c.pads < 0.15 { 0.8 } else { 1.0 };
-    let stop = (0.66 + 0.34 * c.ctl[BRAKE] / 100.0) * bias * fade * pads;
+    let stop = (0.66 + 0.34 * c.ctl[BRAKE] / 100.0) * bias * fade * pads * (1.0 - 1.5 * short);
     let wet = (*r).wet;
     let mu3 = [grip(r, c, wet[0]), grip(r, c, wet[1]), grip(r, c, wet[2])];
     let lat2 = lat * lat;
@@ -194,6 +202,7 @@ unsafe fn judge(r: R, c: P, id: usize) {
     let night = if w.dark((*r).t / 3600.0) { 0.25 } else { 0.0 };
     let push = pow(over75(q[CORNER]), 2.6) * 5.0 + pow(over75(q[BRAKE]), 2.8) * 2.0 * unit((corner.entry - corner.speed) / 120.0) + pow(over75(q[EXIT]), 2.8) * 2.4 * (1.0 - fast) + 0.15 * q[LIMITS] / 100.0;
     let p = 0.00006 + 0.0034 * push * (1.0 + 1.6 * cold + 1.6 * bald + slick + close + night + 2.0 * (*c).balanceNow.abs() * 3.0) + 0.0010 * (cold + bald + slick * slick * 0.5) * sq(0.3 + q[CORNER] / 140.0);
+    let p = p * (&(*c).driverSlips)[(*c).driver as usize] * (1.0 + 0.5 * worn_out(&*c));
     (*c).fight = false;
     let name = id as f64;
     if (*c).rnd.next() < p {
@@ -246,20 +255,24 @@ unsafe fn caution(r: R, crash: bool) {
 }
 
 unsafe fn pit_stop(r: R, p: P) -> f64 {
-    let mut time = 3.0;
+    let mut time;
     {
         let c = &mut *p;
+        let work = c.dev[DEV_PITS];
+        time = 3.0 * work;
         c.stopPenalty = c.penalty;
         time += c.penalty;
         c.penalty = 0.0;
         c.stopAdd = 0.0;
         if c.wishFuel != 0.0 { c.stopAdd = clamp(c.wishFuel, 0.0, TANK - c.fuel); c.fuel += c.stopAdd; time += c.stopAdd / FUEL_RATE; }
+        c.stopDriver = NONE;
+        if c.wishDriver >= 0.0 && c.wishDriver != c.driver { c.driver = c.wishDriver; c.stopDriver = c.driver; time += max(0.0, DRIVER_TIME * work - c.stopAdd / FUEL_RATE); }
         c.stopTyre = c.wishTyre;
-        if c.wishTyre >= 0.0 { c.tyre = c.wishTyre; c.T = [(*r).air; 4]; c.wear = [0.0; 4]; c.tyreLaps = 0.0; time += TYRE_TIME; }
+        if c.wishTyre >= 0.0 { c.tyre = c.wishTyre; c.T = [(*r).air; 4]; c.wear = [0.0; 4]; c.tyreLaps = 0.0; time += TYRE_TIME * work; }
         c.stopPads = c.wishPads;
-        if c.wishPads != 0.0 { c.pads = 1.0; time += PAD_TIME; }
+        if c.wishPads != 0.0 { c.pads = 1.0; time += PAD_TIME * work; }
         c.stopRepair = 0.0;
-        if c.wishRepair != 0.0 && (c.damage > 0.01 || c.floor > 0.01) { time += c.damage * 150.0 + c.floor * 90.0 + 4.0; c.damage *= 0.12; c.floor = 0.0; c.stopRepair = 1.0; }
+        if c.wishRepair != 0.0 && (c.damage > 0.01 || c.floor > 0.01) { time += (c.damage * 150.0 + c.floor * 90.0 + 4.0) * work; c.damage *= 0.12; c.floor = 0.0; c.stopRepair = 1.0; }
         c.stopTo = [f64::NAN; 10];
         for k in 0..10 {
             let v = c.wishSetup[k];
@@ -267,7 +280,7 @@ unsafe fn pit_stop(r: R, p: P) -> f64 {
             c.stopFrom[k] = c.setup[k];
             c.stopTo[k] = v;
             c.setup[k] = v;
-            time += PIT_TIME[k];
+            time += PIT_TIME[k] * work;
         }
         c.der = derived(&(*r).day, c);
         c.stops += 1.0;
@@ -279,7 +292,7 @@ unsafe fn pit_stop(r: R, p: P) -> f64 {
     tell(r, p, news::STOP, time, 0.0);
     time
 }
-fn clear_wish(c: &mut Car) { c.wish = 0.0; c.wishFuel = 0.0; c.wishTyre = NONE; c.wishRepair = 0.0; c.wishPads = 0.0; c.wishSetup = [f64::NAN; 10]; }
+fn clear_wish(c: &mut Car) { c.wish = 0.0; c.wishFuel = 0.0; c.wishTyre = NONE; c.wishDriver = NONE; c.wishRepair = 0.0; c.wishPads = 0.0; c.wishSetup = [f64::NAN; 10]; }
 
 unsafe fn sc_lead(r: R) -> i32 {
     for x in 0..(*r).cars.len() { let i = (*r).order[x] as usize; let c = at(r, i); if (*c).out_ == 0.0 && (*c).pit == 0.0 { return i as i32; } }
@@ -419,7 +432,7 @@ unsafe fn drive(r: R, c: P, tr: &'static Track, n: usize, ds: f64, l: f64, t: f6
             let e = (*c).out_exit / 100.0;
             let hot = 1.0 - 0.30 * unit(((*c).Teng - 104.0) / 16.0);
             let gear = if v < 62.0 { 1.0 - (1.0 - (*c).der.low_gear) * unit((62.0 - v) / 34.0) } else { 1.0 };
-            let p = (*c).k.power * (0.80 + 0.20 * (*c).out_engine / 100.0) * hot * (0.92 + 0.08 * (*c).engine) * gear * (1.0 - 0.0011 * max(0.0, (*r).air - 15.0)) * of(&(*r).day, &*c, day::POWER);
+            let p = (*c).k.power * (0.80 + 0.20 * (*c).out_engine / 100.0) * hot * (0.92 + 0.08 * (*c).engine) * gear * (1.0 - 0.0011 * max(0.0, (*r).air - 15.0)) * of(&(*r).day, &*c, day::POWER) * (*c).dev[DEV_ENGINE];
             let grip = cap * 0.60 * (0.74 + 0.28 * e) * (1.0 - used * used).sqrt();
             let want = p / max(v, 8.0) / m;
             (*c).spin = if want > grip { e } else { 0.0 };
@@ -678,6 +691,9 @@ unsafe fn slow_tick(r: R) {
         let p = at(r, i);
         {
             let c = &mut *p;
+            if c.crew != 0.0 && c.out_ == 0.0 && c.done == 0.0 && (*r).t > 0.0 {
+                for d in 0..3 { if d as f64 == c.driver { c.driven[d] += dt / 3600.0; c.tired[d] += dt / 3600.0; } else { c.tired[d] = max(0.0, c.tired[d] - dt / 3600.0); } }
+            }
             if c.out_ != 0.0 || c.pit != 0.0 { c.heat = [0.0; 4]; c.pw = 0.0; c.bw = 0.0; continue; }
             let (pw, v) = (c.pw / SLOW, c.v);
             let z = (*r).wet[zone((wrap(c.d, l) / tr.ds) as usize, tr.n)];
@@ -691,12 +707,12 @@ unsafe fn slow_tick(r: R) {
                 c.T[i] += (q * 0.0182 * c.k.heat * soft * day[day::TYRE_HEAT] + (air * 0.45 + ground * 0.55 - c.T[i]) * cool) * dt;
                 let over = max(0.0, c.T[i] - (kind.best + day[day::TYRE_BEST + tyre]) - 6.0) / 14.0;
                 let hot = if over > 0.0 { pow(over, 1.6) } else { 0.0 };
-                c.wear[i] = min(1.0, c.wear[i] + q * 2.95e-6 * c.k.wear * kind.wear * soft * stiff * (1.0 + hot) * if wet { 1.0 + 4.5 * unit(1.0 - z * 4.0) } else { 1.0 - 0.6 * z } * dt * day[day::TYRE_WEAR + tyre]);
+                c.wear[i] = min(1.0, c.wear[i] + q * 2.95e-6 * c.k.wear * kind.wear * soft * stiff * (1.0 + hot) * if wet { 1.0 + 4.5 * unit(1.0 - z * 4.0) } else { 1.0 - 0.6 * z } * dt * day[day::TYRE_WEAR + tyre] * c.dev[DEV_TYRES]);
                 c.heat[i] = 0.0;
             }
             c.Teng += (pw / c.k.power * 0.62 - (c.Teng - air) * 0.0062 * c.der.cool * (0.35 + v / 75.0) * (1.0 - 0.38 * c.tow * day[day::TRAFFIC_HEAT])) * dt;
             let lo = if c.pw > 0.0 { 0.30 + 1.9 * pow(c.out_engine / 100.0, 4.0) } else { 0.1 };
-            c.engine = unit(c.engine - (lo * 3.3e-6 + max(0.0, c.Teng - 106.0) * 1.1e-6 * 6.0) * dt * of(day, c, day::ENGINE_WEAR));
+            c.engine = unit(c.engine - (lo * 3.3e-6 + max(0.0, c.Teng - 106.0) * 1.1e-6 * 6.0) * dt * of(day, c, day::ENGINE_WEAR) / c.dev[DEV_COOLING]);
         }
         if (*p).done == 0.0 && (*p).engine < 0.62 && (*p).rnd.next() < (0.62 - (*p).engine) * 0.0012 * dt { retire(r, p, ENGINE_GONE); continue; }
         let c = &mut *p;
@@ -706,7 +722,7 @@ unsafe fn slow_tick(r: R) {
         c.Tbrk[0] += (hot * bf * 1.15e-4 - (c.Tbrk[0] - air) * 0.030 * c.der.ducts * (0.3 + v / 70.0)) * dt;
         c.Tbrk[1] += (hot * (1.0 - bf) * 1.65e-4 - (c.Tbrk[1] - air) * 0.030 * c.der.ducts * (0.3 + v / 70.0)) * dt;
         c.pads = max(0.0, c.pads - bw * 6.5e-11 * (1.0 + max(0.0, max(c.Tbrk[0], c.Tbrk[1]) - 560.0) / 160.0) * dt * of(day, c, day::PAD_WEAR));
-        let f = pw * dt / 9.0e6 * of(day, c, day::FUEL);
+        let f = pw * dt / 9.0e6 * of(day, c, day::FUEL) * c.dev[DEV_FUEL];
         c.fuel = max(0.0, c.fuel - f);
         c.fuelUsed += f;
         if c.fuel <= 0.0 { c.slow = 0.35; c.slowFor = 2.0; if c.d > 0.0 && c.wish == 0.0 { clear_wish(c); c.wish = 1.0; c.wishFuel = 60.0; } }

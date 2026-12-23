@@ -9,6 +9,16 @@ pub const PIT_SPEED: f64 = 60.0 / 3.6;
 pub const FUEL_RATE: f64 = 2.7;
 pub const TYRE_TIME: f64 = 13.0;
 pub const PAD_TIME: f64 = 35.0;
+pub const DRIVER_TIME: f64 = 20.0; // while refuelling, so it only costs what it takes longer than that
+
+// What a team developed, as factors. The order is the one in sim/car.js.
+pub const DEV_ENGINE: usize = 0;
+pub const DEV_AERO: usize = 1;
+pub const DEV_COOLING: usize = 2;
+pub const DEV_TYRES: usize = 3;
+pub const DEV_FUEL: usize = 4;
+pub const DEV_PITS: usize = 5;
+
 
 // Setup sliders and controls, in the order JavaScript sends them.
 pub const WING: usize = 0;
@@ -131,8 +141,8 @@ pub(crate) use shared;
 shared!(Car, CAR_FIELDS {
     cls, d, v, s, seg, mode, fuel, fuelUsed, tyre, tyreLaps, Teng, engine, pads, damage, floor, slow, slowFor, balanceNow,
     warnings, penalty, stops, passes, passed, mistakes, lap, lapStart, last, best, done, out_, status, pit, side, hold, lane, bottomed, stuck,
-    wish, wishFuel, wishTyre, wishRepair, wishPads, stopTime, stopPenalty, stopAdd, stopTyre, stopPads, stopRepair, stay,
-} [ T 4, wear 4, Tbrk 2, setup 10, ctl 9, wishSetup 10, stopFrom 10, stopTo 10 ] private {
+    wish, wishFuel, wishTyre, wishRepair, wishPads, stopTime, stopPenalty, stopAdd, stopTyre, stopPads, stopRepair, stay, crew, driver, wishDriver, stopDriver,
+} [ dev 6, driverPace 3, driverSlips 3, driven 3, tired 3, T 4, wear 4, Tbrk 2, setup 10, ctl 9, wishSetup 10, stopFrom 10, stopTo 10 ] private {
     k: &'static Class, der: Derived, rnd: Rng, i: usize, plan: Vec<f32>, heat: [f64; 4], pw: f64, bw: f64,
     out_exit: f64, out_engine: f64, tow: f64, dirty: f64, spin: f64, pit_left: f64, hold_until: f64, from: f64, sized: f64, nerve: f64, guard: f64, decided: f64, fought: f64,
     mu: f64, cla_now: f64, gap: f64, behind_gap: f64, ahead: i32, behind: i32, beside: i32,

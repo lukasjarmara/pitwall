@@ -2,7 +2,7 @@
 // node contest/report.mjs <league.json> <name> <folder>
 import fs from 'fs'; import path from 'path'; import { COLUMNS } from './telemetry.mjs'; import { track } from './race.mjs';
 const [file, me, dir] = process.argv.slice(2), L = JSON.parse(fs.readFileSync(file)), names = Object.keys(L.table); if (!names.includes(me)) throw new Error(`${me} did not race`);
-const who = Object.fromEntries([[me, 'you'], ...names.filter(n => n !== me).map((n, i) => [n, 'opponent ' + 'AB'[i]])]), PUBLIC = ['lap', 'time', 'classPosition', 'tyre', 'tyreLaps', 'stops'], at = Object.fromEntries(COLUMNS.map((c, i) => [c, i]));
+const who = Object.fromEntries([[me, 'you'], ...names.filter(n => n !== me).map((n, i) => [n, 'opponent ' + 'AB'[i]])]), PUBLIC = ['lap', 'time', 'classPosition', 'tyre', 'tyreLaps', 'stops', 'driver'], at = Object.fromEntries(COLUMNS.map((c, i) => [c, i]));
 const corners = track.corners.map((c, i) => `${i} ${c.name}`), esc = x => x == null ? '' : /[",\n]/.test(x) ? `"${String(x).replaceAll('"', '""')}"` : x, csv = (name, head, rows) => fs.writeFileSync(path.join(dir, name), [head, ...rows].map(r => r.map(esc).join()).join('\n') + '\n'), r2 = x => x == null ? null : Math.round(x * 100) / 100;
 fs.mkdirSync(dir, { recursive: true });
 const RESULT = ['classPlace', 'laps', 'time', 'status', 'stops', 'best', 'passes', 'passed', 'mistakes', 'warnings', 'contacts', 'damage', 'errors'], OWN = ['engine', 'enginePeak', 'engineHot', 'wearPeak', 'fuelLeft'], races = [], pace = [], events = [], laps = {}, rivals = {};
@@ -22,7 +22,7 @@ csv('races.csv', ['race', 'event', 'start', 'startHour', 'rainChance', 'class', 
 csv('pace.csv', ['race', 'event', 'class', 'who', 'cleanLaps', 'averageLap', ...corners], pace);
 csv('events.csv', ['race', 'class', 'lap', 'text'], events);
 for (const k in laps) { csv(`laps-${k}.csv`, ['race', 'class', ...COLUMNS, ...corners], laps[k]); csv(`opponents-${k}.csv`, ['race', 'class', 'who', ...PUBLIC], rivals[k]); }
-const keys = Object.keys(L.table[me]), table = [`| | ${names.map(n => who[n]).join(' | ')} |`, `|---|${names.map(() => '---:').join('|')}|`, ...keys.map(k => `| ${k} | ${names.map(n => L.table[n][k]).join(' | ')} |`)].join('\n');
+const keys = Object.keys(L.table[me]).filter(k => k !== 'development'), table = [`| | ${names.map(n => who[n]).join(' | ')} |`, `|---|${names.map(() => '---:').join('|')}|`, ...keys.map(k => `| ${k} | ${names.map(n => L.table[n][k]).join(' | ')} |`)].join('\n');
 fs.writeFileSync(path.join(dir, 'REPORT.md'), `# Your season
 
 ${L.races.length} races. The numbers under an event, class or start are the share of games won in it, in percent.
