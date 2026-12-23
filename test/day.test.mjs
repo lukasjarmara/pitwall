@@ -29,3 +29,7 @@ test('practice behind another car shows the slipstream of that weekend', () => {
   const p = { laps: 8, fuel: 40, controls: { ...quiet.drive(), attack: 1 }, setup: { rideHeight: 100 } }, at = day => practice({ day }, [p, { ...p, lead: true }]), [alone, behind] = at({}), [, strong] = at({ 'engine heat in traffic': 1.25 }), heat = x => x.history[0].engineTemp;      // the first lap: later a hot engine loses power and the car drops back
   assert.equal(behind.history.length, 8); assert.equal(behind.lapsLeft, 14); assert.ok(behind.history.every(h => h.gap > 0 && h.gap < 3)); assert.equal(alone.history[0].gap, undefined);
   assert.ok(heat(behind) > heat(alone) + 1 && heat(strong) > heat(behind), [alone, behind, strong].map(heat).join()); });
+test('new tyres come out of the pits cold, kept ones stay warm', () => {
+  const out = tyre => { const seen = []; run({ laps: 5 }, { prepare: () => ({ tyre: 'medium', fuel: 60 }), drive(s) { if (s.stops) seen.push(Math.max(...s.tyres.temp)); return { pit: s.lap === 2 ? { fuel: 5, tyre } : null }; } }); return seen[0]; };
+  assert.ok(out('medium') < 45 && out(null) > 60, `${out('medium')} ${out(null)}`);
+});

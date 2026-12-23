@@ -167,7 +167,7 @@ export class Race {
     const w = c.pitWish || {}, T = this.track; let time = 3, what = [];
     if (c.penalty) { time += c.penalty; what.push(`${c.penalty} s penalty`); c.penalty = 0; }
     if (w.fuel) { const add = clamp(Number(w.fuel) || 0, 0, C.tank - c.fuel); c.fuel += add; time += add / C.fuelRate; if (add > 0.5) what.push(`${Math.round(add)} L`); }
-    if (w.tyre) { c.tyres = newTyres(w.tyre); time += C.tyreTime; what.push(`${w.tyre} tyres`); }
+    if (w.tyre) { c.tyres = newTyres(w.tyre, this.air); time += C.tyreTime; what.push(`${w.tyre} tyres`); }
     if (w.pads) { c.pads = 1; time += C.padTime; what.push('brake pads'); }
     if (w.repair && (c.damage > 0.01 || c.floor > 0.01)) { time += c.damage * 150 + c.floor * 90 + 4; c.damage *= 0.12; c.floor = 0; what.push('repairs'); }
     if (w.setup) for (const k in w.setup) {
@@ -303,7 +303,7 @@ export class Race {
 
   pitTick(c) {
     const T = this.track, { ds, n } = T, p = c.pit, L = this.L, was = ((c.d % L) + L) % L;
-    if (p.phase === 1) { p.left -= DT; c.v = 0; if (p.left <= 0) p.phase = 2; for (let i = 0; i < 4; i++) c.tyres.T[i] = Math.max(60, c.tyres.T[i] - 0.02); return; }
+    if (p.phase === 1) { p.left -= DT; c.v = 0; if (p.left <= 0) p.phase = 2; for (let i = 0; i < 4; i++) c.tyres.T[i] = Math.max(this.air, c.tyres.T[i] - 0.02); return; }
     c.v = C.pitSpeed; c.d += c.v * DT; const s = ((c.d % L) + L) % L; c.s = s;
     if (p.phase === 0 && s >= T.pit.box * ds && was < T.pit.box * ds) { p.phase = 1; p.left = this.pitStop(c); }
     if (s < was) this.newLap(c);

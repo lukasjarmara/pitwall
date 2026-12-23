@@ -49,6 +49,8 @@ Setup, 1–100, chosen in `prepare`. Seconds in the pits to change it later, or 
 
 Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second, tyres 13 s, brake pads 35 s, and repairs by damage. Each is added to the last. The tank holds 110 litres and a lap takes about 4.
 
+New tyres are not warmed: they come out of the pits at air temperature and need about two laps, more at night, with less grip and more slips until then. Tyres you keep stay warm. The race itself starts after a warm-up lap, with tyres at 65 °C.
+
 Tyres: `soft` is fastest and wears 1.75 times as quickly as `medium`, `hard` 0.62 times. `wet` is only for a wet track. Best temperatures are 84, 91, 98 and 62 °C. A tyre loses grip slowly as it wears, and falls off a cliff above about 72 % wear.
 
 An engine above 104 °C loses power, and above 106 °C it wears faster. High `engine` settings wear it too: harmless in a short race, but at 100 it usually fails before 24 hours. Below 62 % health it can fail. Brakes fade above 640 °C. Pads wear with braking, faster above 560 °C, and stop well only above 15 %. One set just lasts 24 hours with normal braking, not with hard braking and little cooling.
@@ -100,7 +102,7 @@ The rows from drag down differ between the two classes too. `sim/day.js` has the
 
 ### Practice
 
-`b.practice({ setup, tyre, fuel, controls, laps, lead })` drives on the real track, in the weather at the start of the race, which does not change during practice. You have 30 laps before each race, to split over as many runs as you like, and none during it. Laps differ by about 0.1 s from one to the next, and more after a mistake or a hit on the floor.
+`b.practice({ setup, tyre, fuel, controls, laps, lead })` drives on the real track, in the weather at the start of the race, which does not change during practice. You have 30 laps before each race, to split over as many runs as you like, and none during it. Laps differ by about 0.1 s from one to the next, and more after a mistake or a hit on the floor. Every run leaves the garage on new, cold tyres, so its first lap is slower and makes `average` slower.
 
 - `controls` is an object, or a function like `drive` that gets its own empty `memory`; if it crashes, the answer also has `error`.
 - `lead` puts a second car of your team just in front, for trying out the slipstream and dirty air. It costs no extra laps. `true` makes it a copy of yours; `{ setup, tyre, fuel, controls }` changes it, with `controls` as an object. Your car stays behind it, unless you add `pass: true`.

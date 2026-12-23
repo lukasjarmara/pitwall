@@ -237,7 +237,7 @@ export function practiceFor(race, car) {
       if (c.name !== 'practice') return;
       history.push({ time: c.last, fuel: tenth(c.fuel), tyreTemp: c.list('T', 4).map(Math.round), tyreWear: c.list('wear', 4).map(x => tenth(x * 100)), engineTemp: Math.round(c.Teng), brakeTemp: c.Tbrk.map(Math.round), mistake: c.mistakes > slips, floorHit: c.bottomed > hits, ...(lead ? { gap: tenth((q.cars[0].d - c.d) / (q.L / c.last)) } : {}) }); slips = c.mistakes; hits = c.bottomed; hair(q);
     }, cars });
-    const c = q.cars.at(-1); if (lead && !lead.pass) c.write('stay', [1]); hair(q); q.run();
+    const c = q.cars.at(-1); if (lead && !lead.pass) c.write('stay', [1]); for (const x of q.cars) x.write('T', Array(4).fill(weather.airAt(race.t / 3600))); hair(q); q.run();      // out of the garage on cold tyres
     return { laps: c.laps, average: c.laps.reduce((a, b) => a + b, 0) / c.laps.length, best: c.best, fuelPerLap: c.fuelUsed / Math.max(1, c.d / q.L), tyreTemp: c.tyres.T.map(Math.round), tyreWear: c.tyres.wear.map(x => tenth(x * 100)), engineTemp: Math.round(c.Teng), brakeTemp: c.Tbrk.map(Math.round), floor: Math.round(c.floor * 100), history, lapsLeft: left, ...(c.error ? { error: c.error } : {}) };
   };
 }

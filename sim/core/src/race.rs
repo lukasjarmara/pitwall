@@ -255,7 +255,7 @@ unsafe fn pit_stop(r: R, p: P) -> f64 {
         c.stopAdd = 0.0;
         if c.wishFuel != 0.0 { c.stopAdd = clamp(c.wishFuel, 0.0, TANK - c.fuel); c.fuel += c.stopAdd; time += c.stopAdd / FUEL_RATE; }
         c.stopTyre = c.wishTyre;
-        if c.wishTyre >= 0.0 { c.tyre = c.wishTyre; c.T = [65.0; 4]; c.wear = [0.0; 4]; c.tyreLaps = 0.0; time += TYRE_TIME; }
+        if c.wishTyre >= 0.0 { c.tyre = c.wishTyre; c.T = [(*r).air; 4]; c.wear = [0.0; 4]; c.tyreLaps = 0.0; time += TYRE_TIME; }
         c.stopPads = c.wishPads;
         if c.wishPads != 0.0 { c.pads = 1.0; time += PAD_TIME; }
         c.stopRepair = 0.0;
@@ -587,7 +587,7 @@ unsafe fn pit_tick(r: R, c: P) {
         (*c).pit_left -= DT;
         (*c).v = 0.0;
         if (*c).pit_left <= 0.0 { (*c).pit = 3.0; }
-        for x in &mut (*c).T { *x = max(60.0, *x - 0.02); }
+        for x in &mut (*c).T { *x = max((*r).air, *x - 0.02); }
         return;
     }
     (*c).v = PIT_SPEED;
