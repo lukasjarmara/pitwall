@@ -18,6 +18,7 @@ Requirements:
 - Cameras, all of them easy to switch between:
   - A follow camera for any car the viewer picks.
   - A helicopter shot of any car the viewer picks. It should feel like real race coverage: a moving, filmic shot that changes its angle, height and distance now and then so that it stays interesting, without making anyone dizzy or losing the car.
+  - A static camera: it stands still at the trackside and the cars come past. The viewer can choose the spot, with good ones ready at the famous places such as Eau Rouge and La Source.
   - A view of the whole circuit.
   - A TV mode that finds the action by itself, and never cuts so often that it is tiring.
 - Picking a car works from the picture and from the running order.
