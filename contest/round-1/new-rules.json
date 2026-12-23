@@ -1,77 +1,77 @@
 {
  "table": {
   "opus": {
-   "rating": 1479,
-   "won %": 46,
-   "sprint": 54,
-   "hour": 51,
-   "six": 50,
-   "day": 28,
-   "hypercar": 47,
-   "gt3": 44,
-   "front": 50,
-   "middle": 41,
-   "back": 46,
-   "class wins %": 29,
-   "not finished": 23,
+   "rating": 1489,
+   "won %": 48,
+   "sprint": 52,
+   "hour": 48,
+   "six": 59,
+   "day": 32,
+   "hypercar": 50,
+   "gt3": 45,
+   "front": 53,
+   "middle": 51,
+   "back": 39,
+   "class wins %": 28,
+   "not finished": 32,
    "errors": 0
   },
   "astra": {
-   "rating": 1617,
-   "won %": 74,
-   "sprint": 61,
-   "hour": 63,
-   "six": 81,
-   "day": 92,
-   "hypercar": 74,
-   "gt3": 74,
-   "front": 75,
-   "middle": 77,
-   "back": 71,
-   "class wins %": 43,
-   "not finished": 6,
+   "rating": 1606,
+   "won %": 72,
+   "sprint": 59,
+   "hour": 68,
+   "six": 72,
+   "day": 89,
+   "hypercar": 72,
+   "gt3": 72,
+   "front": 71,
+   "middle": 67,
+   "back": 78,
+   "class wins %": 42,
+   "not finished": 7,
    "errors": 0
   },
   "neon": {
-   "rating": 1403,
+   "rating": 1405,
    "won %": 30,
-   "sprint": 35,
-   "hour": 36,
+   "sprint": 39,
+   "hour": 34,
    "six": 19,
-   "day": 31,
-   "hypercar": 28,
-   "gt3": 32,
-   "front": 25,
+   "day": 29,
+   "hypercar": 27,
+   "gt3": 33,
+   "front": 26,
    "middle": 32,
    "back": 33,
-   "class wins %": 12,
-   "not finished": 15,
+   "class wins %": 13,
+   "not finished": 12,
    "errors": 0
   }
  },
  "games": {
-  "astra|opus": {
-   "won": 5.4382716049382696,
-   "n": 8.000000000000004
-  },
-  "astra|neon": {
-   "won": 6.413580246913579,
-   "n": 8.000000000000004
-  },
-  "opus|astra": {
-   "won": 2.561728395061733,
-   "n": 8.000000000000004
-  },
-  "opus|neon": {
-   "won": 4.765432098765434,
+  "neon|opus": {
+   "won": 3.2283950617283965,
    "n": 8.000000000000004
   },
   "neon|astra": {
-   "won": 1.5864197530864244,
+   "won": 1.6141975308642016,
    "n": 8.000000000000004
   },
-  "neon|opus": {
-   "won": 3.2345679012345685,
+  "opus|neon": {
+   "won": 4.771604938271606,
+   "n": 8.000000000000004
+  },
+  "opus|astra": {
+   "won": 2.8641975308642005,
+   "n": 8.000000000000004
+  },
+  "astra|neon": {
+   "won": 6.385802469135801,
+   "n": 8.000000000000004
+  },
+  "astra|opus": {
+   "won": 5.135802469135802,
    "n": 8.000000000000004
   }
  }
