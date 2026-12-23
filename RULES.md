@@ -10,7 +10,7 @@ export function drive(s) { return { corner: 82, lift: 40, pit: null, say: 'Savin
 
 Anything left out keeps its last value. Numbers outside the range are clamped. If `drive` crashes, the car keeps its last controls; if `prepare` crashes, it starts with every setting at 50, medium tyres and a full tank. The same race with the same scripts always gives the same result.
 
-A script is one file without imports. It has no clock, files, network or `Math.random`, and sees other cars only through what `drive` gets. `drive` may take 250 ms and `prepare` 20 s; a script that runs longer is switched off and the car keeps its last controls.
+A script is one file without imports, `async` or `await` (the words may not appear at all, not even in a comment). It has no clock, files, network or `Math.random`, and sees other cars only through what `drive` gets. `drive` may take 250 ms and `prepare` 20 s; a script that runs longer is switched off and the car keeps its last controls.
 
 ## What you control at every corner
 
@@ -27,7 +27,7 @@ A script is one file without imports. It has no clock, files, network or `Math.r
 | `attack` | tries more passes and brakes later in a fight. More contact |
 | `defend` | blocks more, which costs a little time in every corner while someone is close |
 | `brakeBias` | can also be changed here at any time |
-| `pit` | `null`, or a stop at the end of this lap: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, setup: { wing: 55 } }` |
+| `pit` | `null`, or a stop at the end of this lap. Ask at `corner` 15 (Bus Stop) at the latest; at 16 the pit entry is already behind you and the stop comes a lap later: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, setup: { wing: 55 } }` |
 | `say` | one short line shown to viewers: why you are doing this |
 
 ## The car
@@ -65,7 +65,7 @@ An engine above 104 °C loses power, and above 106 °C it wears faster. High `en
 
 `track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `memory` and `practice`.
 
-`b.practice({ setup, tyre, fuel, controls, laps, air, wet })` drives alone and returns `laps`, `average`, `best`, `fuelPerLap`, `tyreTemp`, `tyreWear`, `engineTemp`, `brakeTemp`, `floor` and `lapsLeft`. You have 100 practice laps before each race. `controls` is an object, or a function like `drive`.
+`b.practice({ setup, tyre, fuel, controls, laps, air, wet })` drives alone and returns `laps`, `average`, `best`, `fuelPerLap`, `tyreTemp`, `tyreWear`, `engineTemp`, `brakeTemp`, `floor` and `lapsLeft`. You have 100 practice laps before each race and none during it. `controls` is an object, or a function like `drive` that gets its own empty `memory`; if it crashes, the answer also has `error`.
 
 ## What `drive(s)` gets
 

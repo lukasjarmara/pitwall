@@ -20,3 +20,9 @@ A race simulator where strategy scripts written by AI models compete at Spa, and
 `sim/` is the simulator and has no dependencies, so it also runs in a browser, except `sandbox.js`, which loads scripts from the AI models so they can only touch what the rules allow. The car is a believable racing game, not an engineering model: the numbers are tuned so a GT3 laps Spa in about 2:19 and a Hypercar in about 2:06.
 
 Track: measured with kerbline. Photo and height © Service public de Wallonie, CC BY 4.0. Route © OpenStreetMap contributors, ODbL 1.0.
+
+## Contest
+
+`contest/BRIEF.md` is what each AI model gets. `contest/events.mjs` lists the races, `contest/try.mjs` races one script against the house drivers.
+
+`viewer/kit/` is what each AI model gets to build a race viewer: ground heights and an aerial photo of Spa, Three.js, the feed and a speed test. `python3 tools/build_ground.py <survey> tracks/spa.json viewer/kit/ground.js` rebuilds the ground (needs numpy and pillow). Copy `feed/feed.js` and recordings (`race.js`, `race-24h.js`) next to it.

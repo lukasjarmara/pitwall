@@ -1,5 +1,5 @@
 import fs from 'fs'; import test from 'node:test'; import assert from 'node:assert/strict'; import vm from 'vm';
-const w = { requestAnimationFrame() {}, addEventListener() {} }; w.window = w; w.parent = w; vm.createContext(w);
+const w = { atob, requestAnimationFrame() {}, addEventListener() {} }; w.window = w; w.parent = w; vm.createContext(w);
 for (const f of ['race', 'feed']) vm.runInContext(fs.readFileSync(new URL(`../feed/${f}.js`, import.meta.url), 'utf8'), w);
 const F = w.PitFeed, R = w.PIT_RACE;
 test('nothing from the future', () => { for (const t of [0, 100, 900, 2222]) { const s = F.at(t); assert.ok(s.events.every(e => e.time <= t)); assert.ok(s.cars.every(c => c.laps.every(l => l.end <= t) && (c.saidAt ?? 0) <= t)); } });

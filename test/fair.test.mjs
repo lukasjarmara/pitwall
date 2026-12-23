@@ -23,3 +23,14 @@ test('a script in the sandbox cannot reach out, use chance or hang the race', ()
   for (const x of ['process.exit()', 'require("fs")', 'fetch("x")', 'Date.now()', 'Math.random()', 'eval("1")', 's.constructor.constructor("return process")()', 'globalThis.constructor.constructor("return process")()']) { const c = one(sandbox(code(`{ ${x}; return { corner: 1 }; }`))).cars[0]; assert.ok(c.errors > 0 && c.ctl.corner !== 1, x); }
   const c = one(sandbox(code('{ while (true); }'))).cars[0]; assert.match(c.error, /Switched off/); assert.ok(c.done);
   assert.throws(() => sandbox('import fs from "fs";')); });
+test('nothing after the finish changes the result', () => {
+  for (let seed = 1; seed < 9; seed++) { const run = after => { const r = new Race({ track: T, laps: 2, seed, rain: 0, cars: [{ name: 'A', script: { drive: s => s.lapsLeft < 0 ? after : { limits: 100 } } }, { name: 'B', script: { drive: () => ({}) } }, { name: 'C', fuel: 14, script: { drive: () => ({ pit: { pads: true, tyre: 'medium' }, lift: 400, engine: 1 }) } }] }); return { res: r.run(), log: r.log, done: r.cars.map(c => c.done) }; };
+    const a = run({ limits: 100 }), b = run({ limits: 1, corner: 1 }); assert.deepEqual(a.res.map(x => [x.name, x.time, x.status]), b.res.map(x => [x.name, x.time, x.status])); for (const e of a.log) if (e.car >= 0 && a.done[e.car]) assert.ok(e.t <= a.done[e.car] + 0.2, `${e.type} at ${e.t} after the finish`); } });
+test('a sandboxed script cannot leave a failure behind for later', () => { for (const x of ['async function f() { throw 1; } f();', 'Promise.reject(1);', 'import("fs");']) assert.throws(() => sandbox(code(`{ ${x} }`))); });
+test('a sandboxed script cannot set traps outside the time limit', () => {
+  for (const x of ['Object.defineProperty(globalThis, "__call", { set() { while (true); } });', 'Object.defineProperty(globalThis, "__text", { set() { while (true); } });', 'Object.freeze(globalThis);', 'globalThis.__call = null;', 'delete globalThis.__call;', 'globalThis.String = () => ({ toString() { while (true); } });', 'Array.prototype.toJSON = () => { while (true); };'])
+    { let s; try { s = sandbox(code('{ return { corner: 60 }; }') + '\n' + x); } catch { continue; } assert.ok(one(s).cars.every(c => c.done), x); }
+  const c = one(sandbox(code('{ throw { get message() { while (true); } }; }'))).cars[0]; assert.match(c.error, /Switched off/); });
+test('practice gives a script its memory, tells it about a crash and closes at the start', () => {
+  const src = `let p, r; export function prepare(b) { p = b.practice; r = [b.practice({ laps: 1, controls: s => { s.memory.n = (s.memory.n ?? 0) + 1; return { corner: 50 }; } }).error ?? 'fine', b.practice({ laps: 1, controls: s => s.x.y }).error ? 'told' : 'silent']; return {}; } export function drive(s) { return { say: r.join() + ' ' + p({ laps: 1 }) }; }`;
+  const c = one(sandbox(src)).cars[0]; assert.equal(c.say, 'fine,told null', c.error); });

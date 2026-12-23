@@ -1,0 +1,4 @@
+export const name = 'Basic';
+export function prepare(b) { return { setup: { wing: 45, gearing: 45, brakeBias: 50, stiffness: 55, rideHeight: 60, brakeDucts: 25 }, tyre: Math.max(...b.wet) > .25 ? 'wet' : 'medium', fuel: Math.min(110, (b.race.minutes * 60 / b.classes[b.class].typicalLap + 2) * 4.4) }; }
+export function drive(s) { const per = s.fuelPerLap ?? 4.2, w = Math.max(...s.tyres.wear), wet = Math.max(...s.wet) > .25, left = s.minutesLeft * 60 / (s.lastLap ?? 140) + 1.5, wrong = wet !== (s.tyres.kind === 'wet');
+  const stop = left > 2 && (w > 70 || (s.fuel / per < 1.7 && s.fuel / per < left) || wrong); return { corner: 74, brake: 75, exit: 75, engine: 85, pit: stop ? { fuel: Math.max(0, (left + 1) * per - s.fuel), tyre: wet ? 'wet' : 'medium', repair: s.damage > 12, pads: s.pads < 25 } : null }; }

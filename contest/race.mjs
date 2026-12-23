@@ -1,0 +1,18 @@
+// Puts contestants on the grid among the house drivers and runs one race.
+import fs from 'fs'; import { Race, loadTrack } from '../sim/race.js'; import { FIELD, HYPER } from '../scripts/house.js'; import { sandbox } from '../sim/sandbox.js';
+export const track = loadTrack(JSON.parse(fs.readFileSync(new URL('../tracks/spa.json', import.meta.url))));
+const HOUSE = { hypercar: [1, 3, 0, 2, 4].map(i => HYPER[i]), gt3: [6, 8, 9, 11, 3, 2, 7, 10, 5].map(i => FIELD[i]) }, SIZE = { hypercar: 6, gt3: 10 };
+// contestants: [{ name, source }] in the order they line up. Each enters one car in each class; the rest of the grid is house drivers.
+export function setUp({ contestants, start, minutes, rain, hour, seed }) {
+  const cars = [], team = [];
+  for (const cls of ['hypercar', 'gt3']) {
+    const n = contestants.length, free = SIZE[cls] - n, at = start === 'front' ? 0 : start === 'back' ? free : Math.floor(free / 2), house = HOUSE[cls].slice(0, free);
+    const mine = contestants.map(c => ({ name: c.name, class: cls, script: c.script ?? sandbox(c.source, c.name) }));
+    for (const c of [...house.slice(0, at), ...mine, ...house.slice(at)]) { cars.push({ ...c, class: cls, seat: cars.length }); team.push(mine.includes(c) ? c.name : null); }
+  }
+  return { race: new Race({ track, minutes, seed, rain, start: hour, cars }), team };
+}
+export function runRace(o) {
+  const { race, team } = setUp(o), res = race.run();
+  return res.map(x => ({ ...x, team: team[x.car] })).filter(x => x.team).map(({ team, class: cls, classPlace, grid, laps, time, status, stops, best, passes, passed, mistakes, warnings, damage, engine, errors, error, car }) => ({ team, class: cls, classPlace, grid, laps, time, status, stops, best, passes, passed, mistakes, warnings, damage, engine, errors, error, contacts: race.log.filter(e => e.type === 'contact' && (e.car === car || e.other === car)).length }));
+}

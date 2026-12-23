@@ -1,2 +1,4 @@
-node_modules
-dist
+viewer/kit/race*.js
+viewer/kit/feed.js
+node_modules/
+__pycache__/
