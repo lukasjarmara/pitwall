@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>
+body{font:14px var(--font-sans);color:var(--foreground)}h3{font-size:14px;margin:22px 0 8px;font-weight:600}h3:first-child{margin-top:0}
+.r{display:grid;grid-template-columns:78px 1fr 44px;gap:10px;align-items:center;margin:7px 0}.t{height:20px;position:relative}.t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.r b{text-align:right;font-variant-numeric:tabular-nums}
+.k{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}.k span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.g{display:grid;grid-template-columns:78px 1fr;gap:10px;margin:0 0 12px}.g>div:first-child{align-self:center}.g .r{grid-template-columns:1fr 38px;margin:2px 0}.g .t{height:12px}.g b{font-weight:500}
+</style><body><h3>Rating</h3><div id="a"></div><h3>Head-to-head results won, %</h3><div class="k"></div><div id="b"></div><script>
+const N=['Astra 6.3','Opus 5.6','Neon 4'],C=['var(--chart-1)','var(--chart-2)','var(--chart-3)'],R=[1569,1508,1423]
+const D={'20 minutes':[68,50,32],'1 hour':[57,52,41],'6 hours':[67,55,28],'24 hours':[67,50,33],'Hypercar':[65,46,39],'GT3':[65,57,28],'From front':[61,49,40],'From middle':[63,46,41],'From back':[70,60,20]}
+const bar=(v,w,c)=>`<div class="t"><i style="width:${w}%;background:${c}"></i></div><b>${v}</b>`
+a.innerHTML=N.map((n,i)=>`<div class="r"><span>${n}</span>${bar(R[i],(R[i]-1300)/3,C[i])}</div>`).join('')+'<small style="color:var(--muted-foreground)">Bars start at 1300</small>'
+document.querySelector('.k').innerHTML=N.map((n,i)=>`<span style="--c:${C[i]}">${n}</span>`).join('')
+b.innerHTML=Object.entries(D).map(([k,v])=>`<div class="g"><div>${k}</div><div>${v.map((x,i)=>`<div class="r">${bar(x,x,C[i])}</div>`).join('')}</div></div>`).join('')
+</script></body>
