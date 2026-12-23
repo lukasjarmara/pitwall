@@ -246,7 +246,7 @@ unsafe fn judge(r: R, c: P, id: usize) {
 }
 
 unsafe fn caution(r: R, crash: bool) {
-    if (*r).sc != 0.0 || (*r).flag != 0.0 { return; }
+    if (*r).next_caution == usize::MAX || (*r).sc != 0.0 || (*r).flag != 0.0 { return; } // practice and qualifying have none
     let mut rnd = Rng(hash_digits((*r).sc_hash, ((*r).t / 600.0 + 0.5).floor() as u32));
     (*r).sc = 1.0;
     (*r).scUntil = (*r).t + 260.0 + rnd.next() * 200.0;

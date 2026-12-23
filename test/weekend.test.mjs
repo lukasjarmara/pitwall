@@ -39,3 +39,8 @@ test('a lap over the track limits does not count in qualifying, and a broken scr
   const wild = { name: 'wild', class: 'gt3', script: { qualify: () => ({ fuel: 40, controls: { corner: 80, limits: 100 } }) } }, bad = { name: 'bad', class: 'gt3', script: { qualify() { throw new Error('x'); } } }; let fewer = 0;
   for (let seed = 1; seed < 6; seed++) { const q = field([wild, bad], seed); assert.equal(q.times.gt3.length, 6); if (!q.times.gt3.find(x => x.name === 'wild').best) fewer++; assert.ok(q.grid.find(c => c.name === 'bad').qualifyingErrors >= 1); } assert.ok(fewer > 0);
 });
+test('a crash in practice brings out no safety car', () => {
+  let seen = 0, hurt = 0;
+  for (let seed = 0; seed < 40; seed++) { const r = new Race({ track: T, laps: 8, seed, quiet: true, rain: 0, air: 20, cars: [{ name: 'x', script: { drive(s) { seen += s.safetyCar; hurt = Math.max(hurt, s.damage); return { corner: 100, brake: 100, exit: 100, limits: 100 }; } } }] }); r.run(); }
+  assert.ok(hurt > 0); assert.equal(seen, 0);
+});
