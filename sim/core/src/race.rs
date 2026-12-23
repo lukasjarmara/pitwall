@@ -188,7 +188,7 @@ unsafe fn judge(r: R, c: P, id: usize) {
     let lowest = |a: &[f64; 4]| min(min(min(a[0], a[1]), a[2]), a[3]);
     let highest = |a: &[f64; 4]| max(max(max(a[0], a[1]), a[2]), a[3]);
     let cold = max(0.0, TYRES[(*c).tyre as usize].best + (&(*r).day)[day::TYRE_BEST + (*c).tyre as usize] - 28.0 - lowest(&(*c).T)) / 40.0;
-    let bald = max(0.0, highest(&(*c).wear) - 0.75) * 4.0;
+    let bald = max(0.0, highest(&(*c).wear) - 0.85) / 0.15;
     let slick = if (*c).tyre as usize == WET { z * 0.35 } else { z * 2.2 };
     let close = if (*c).fight { 0.5 } else { 0.0 };
     let night = if w.dark((*r).t / 3600.0) { 0.25 } else { 0.0 };

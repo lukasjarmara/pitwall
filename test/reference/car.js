@@ -54,7 +54,7 @@ export function tyreGrip(t, i, setup, wet) {
   const k = TYRES[t.kind], T = t.T[i], w = t.wear[i];
   const dT = T - k.best;
   let g = k.grip * (1 - Math.min(0.22, dT < 0 ? (dT / 90) ** 2 : (dT / 68) ** 2));
-  g *= 1 - 0.055 * w - (w > 0.72 ? 0.32 * ((w - 0.72) / 0.28) ** 2 : 0);
+  g *= 1 - 0.055 * w - (w > 0.85 ? 0.32 * ((w - 0.85) / 0.15) ** 2 : 0);
   const p = i < 2 ? setup.pressureFront : setup.pressureRear, hot = (1.2 + 0.005 * p) * (T + 273) / 293;
   g *= 1 - Math.min(0.09, ((hot - 1.8) / 0.75) ** 2);
   if (t.kind === 'wet') g *= 1 + 0.02 * Math.min(1, wet * 3) - 0.16 * wet; else g *= 1 - 0.40 * wet ** 0.65;
