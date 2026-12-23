@@ -1,6 +1,6 @@
 import { clamp, rng, hash } from './util.js';
 import { makeWeather, ZONES } from './weather.js';
-import { C, SETUP, CONTROLS, TYRES, CLASSES, cleanControls, cleanSetup, derive, newTyres, tyreGrip } from './car.js';
+import { C, SETUP, CONTROLS, TYRES, CLASSES, cleanControls, cleanSetup, cleanPit, num, derive, newTyres, tyreGrip } from './car.js';
 
 const DT = 0.1, SLOW = 5, TOW = 0.20;          // tyres, engine and brakes update every SLOW steps
 const { g, rho, length: LEN } = C;
@@ -16,7 +16,7 @@ export function loadTrack(t) {
     for (let j = c.start; j <= c.end; j++) { const k = Math.abs(t.k[j]); c.turn += t.k[j] * ds; if (k > best) { best = k; a = j; } }
     c.tight = a; c.radius = Math.round(1 / best); c.from = (prev.end + 1) % n; c.index = i;
     c.squeeze = 0; for (let j = c.start; j <= c.end; j++) c.squeeze = Math.max(c.squeeze, t.kz[j]);
-    c.approach = Math.round(((c.start - c.from + n) % n) * ds);
+    const run = (c.start - c.from + n) % n; c.approach = run > n / 2 ? 0 : Math.round(run * ds);      // some corners start before the last one ends
     for (let j = a; j <= c.end; j++) after[j] = 1;
   });
   t.seg = seg; t.after = after; t.cos = t.grade.map(x => 1 / Math.hypot(1, x)); t.ready = true;
@@ -54,9 +54,9 @@ export class Race {
         warnings: 0, penalty: 0, stops: 0, passes: 0, passed: 0, lap: 0, lapStart: 0, last: null, best: null, laps: [], pitWish: null, pit: null, out_: false, done: null,
         mode: 0, heat: new Float64Array(4), pw: 0, bw: 0, use: 0.8, travelled: 0, status: 'racing', grid: i + 1, fuelUsed: 0, mistakes: 0, memory: {},
       };
-      const plan = e.script.prepare ? e.script.prepare(this.brief(c, e)) ?? {} : {};
-      c.setup = cleanSetup(e.setup ?? plan.setup); c.der = derive(c.setup, c.k);
-      c.fuel = clamp(Number(e.fuel ?? plan.fuel ?? C.tank) || C.tank, 5, C.tank); c.tyres = newTyres(e.tyre ?? plan.tyre);
+      const start = p => { c.setup = cleanSetup(e.setup ?? p.setup ?? {}); c.fuel = clamp(num(e.fuel ?? p.fuel, C.tank), 5, C.tank); c.tyres = newTyres(e.tyre ?? p.tyre); };
+      try { start(e.script.prepare?.(this.brief(c, e)) ?? {}); } catch (x) { this.fault(c, x); start({}); }
+      c.der = derive(c.setup, c.k);
       if (o.trace) c.trace = new Float32Array(this.track.n);
       return c;
     });
@@ -67,6 +67,7 @@ export class Race {
     const o = this.o;
     return { track: publicTrack(this.track), class: c.cls, classes: Object.fromEntries(Object.entries(CLASSES).map(([k, v]) => [k, { typicalLap: v.lap }])), race: { minutes: o.minutes ?? null, laps: o.laps ?? null, startHour: this.weather.start, cars: o.cars.length, grid: c.i + 1 }, limits: { tank: C.tank }, setup: pitTimes(), forecast: this.weather.forecast(0), air: this.weather.airAt(0), trackTemp: this.weather.trackAt(0), wet: [...this.wet], practice: e.practice ?? practiceFor(this.track, this.weather, 100, c.cls), memory: c.memory };
   }
+  fault(c, x) { c.errors = (c.errors ?? 0) + 1; try { c.error = String(x); } catch { c.error = 'unknown error'; } }
   note(c, type, text, extra) { if (!this.o.quiet) this.log.push({ t: +this.t.toFixed(1), car: c ? c.i : -1, type, text, lap: c ? c.lap : null, ...extra }); }
   zone(j) { return Math.min(ZONES - 1, Math.floor(j / this.track.n * ZONES)); }
 
@@ -120,17 +121,17 @@ export class Race {
       tyres: { kind: c.tyres.kind, laps: c.tyres.laps, temp: c.tyres.T.map(Math.round), wear: c.tyres.wear.map(x => Math.round(x * 100)) },
       engineTemp: Math.round(c.Teng), engineHealth: Math.round(c.engine * 100), brakeTemp: c.Tbrk.map(Math.round), pads: Math.round(c.pads * 100), damage: Math.round(c.damage * 100), floor: Math.round(c.floor * 100),
       balance: +(c.balanceNow * 100 || 0).toFixed(1), warnings: c.warnings, penalty: c.penalty, stops: c.stops, setup: { ...c.setup }, controls: { ...c.ctl },
-      wet: [...this.wet].map(x => +x.toFixed(2)), rain: [0, 1, 2].map(z => +w.rainAt(h, z).toFixed(1)), air: w.airAt(h), trackTemp: w.trackAt(h), dark: w.dark(h), forecast: this.fc ??= w.forecast(h),
+      wet: [...this.wet].map(x => +x.toFixed(2)), rain: [0, 1, 2].map(z => +w.rainAt(h, z).toFixed(1)), air: w.airAt(h), trackTemp: w.trackAt(h), dark: w.dark(h), forecast: (this.fc ??= w.forecast(h)).map(f => ({ ...f })),
       safetyCar: !!this.sc, ahead: other(pos[me - 1]), behind: other(pos[me + 1]), classAhead: other(pos.slice(0, me).reverse().find(o => o.cls === c.cls)), classBehind: other(pos.slice(me + 1).find(o => o.cls === c.cls)), rivals: pos.filter(o => o !== c).map(o => other(o)), pitPlanned: !!c.pitWish, memory: c.memory,
     };
   }
   ask(c) {
-    let r; try { r = c.script.drive?.(this.view(c)); } catch (e) { c.errors = (c.errors ?? 0) + 1; c.error = String(e); }
-    if (!r || typeof r !== 'object') return;
-    c.ctl = cleanControls(r, c.ctl);
-    if (r.brakeBias != null) c.setup.brakeBias = cleanSetup({ brakeBias: r.brakeBias }, c.setup).brakeBias;
-    if ('pit' in r) c.pitWish = r.pit || null;
-    if (r.say && r.say !== c.say) { c.say = String(r.say).slice(0, 140); this.note(c, 'say', c.say); }
+    try {                                                          // reading the answer can fail as well as making it
+      const r = c.script.drive?.(this.view(c)); if (!r || typeof r !== 'object') return;
+      const ctl = cleanControls(r, c.ctl), bias = cleanSetup({ brakeBias: r.brakeBias }, c.setup).brakeBias, pit = 'pit' in r ? cleanPit(r.pit) : c.pitWish, say = r.say ? String(r.say).slice(0, 140) : c.say;
+      c.ctl = ctl; c.setup.brakeBias = bias; c.pitWish = pit;
+      if (say !== c.say) { c.say = say; this.note(c, 'say', say); }
+    } catch (x) { this.fault(c, x); }
   }
 
   // Chance events, judged once as the car leaves a corner.
@@ -159,13 +160,13 @@ export class Race {
       if (room < 0) { c.floor = clamp(c.floor - room * 0.4, 0, 0.6); c.bottomed = (c.bottomed ?? 0) + 1; if (r() < -room * 12) { c.slow = 0.85; c.slowFor = 1.2; } }
     }
   }
-  caution(why) { if (this.sc || this.flag) return; this.sc = { until: this.t + 260 + rng(hash(this.seed, 'sc', Math.round(this.t / 600)))() * 200 }; this.note(null, 'caution', why === 'crash' ? 'Safety car: stopped car' : 'Safety car: debris on track'); }
+  caution(why) { if (this.sc || this.flag) return; this.sc = { until: this.t + 260 + rng(hash(this.seed, 'sc', Math.round(this.t / 600)))() * 200 }; for (const c of this.cars) { c.side = c.hold = null; c.dive = 0; } this.note(null, 'caution', why === 'crash' ? 'Safety car: stopped car' : 'Safety car: debris on track'); }
 
   pitStop(c) {
     const w = c.pitWish || {}, T = this.track; let time = 3, what = [];
     if (c.penalty) { time += c.penalty; what.push(`${c.penalty} s penalty`); c.penalty = 0; }
     if (w.fuel) { const add = clamp(Number(w.fuel) || 0, 0, C.tank - c.fuel); c.fuel += add; time += add / C.fuelRate; if (add > 0.5) what.push(`${Math.round(add)} L`); }
-    if (w.tyre && TYRES[w.tyre]) { c.tyres = newTyres(w.tyre); time += C.tyreTime; what.push(`${w.tyre} tyres`); }
+    if (w.tyre) { c.tyres = newTyres(w.tyre); time += C.tyreTime; what.push(`${w.tyre} tyres`); }
     if (w.pads) { c.pads = 1; time += C.padTime; what.push('brake pads'); }
     if (w.repair && (c.damage > 0.01 || c.floor > 0.01)) { time += c.damage * 150 + c.floor * 90 + 4; c.damage *= 0.12; c.floor = 0; what.push('repairs'); }
     if (w.setup) for (const k in w.setup) {
@@ -235,7 +236,9 @@ export class Race {
           mode = 0; pw = Math.max(0, (ax + drag) * m * v);
         }
       }
-      c.v = Math.max(4, v + ax * DT); c.d += (v + c.v) / 2 * DT; c.mode = mode; c.ay = ay;
+      c.v = Math.max(4, v + ax * DT); let move = (v + c.v) / 2 * DT;
+      if (this.sc && a && a !== c && !(a.slowFor > 0) && gap < move + LEN + 2) { c.v = Math.max(4, Math.min(c.v, a.v * (gap < LEN + 1 ? 0.9 : 1))); move = Math.min(move, gap < LEN ? gap * 0.5 : gap - LEN + 0.4); }      // nobody passes behind the safety car
+      c.d += move; c.mode = mode; c.ay = ay;
       // energy bookkeeping for the slow update
       c.pw += pw; if (mode === 2) c.bw += -(ax + drag) * m * v;
       const load = Math.min(1.15, Math.hypot(ay, mode === 2 ? ax + drag : mode === 0 ? pw / m / Math.max(v, 8) * 0.75 : 0) / Math.max(cap, 1));
@@ -265,7 +268,7 @@ export class Race {
     }
     if (a.side === c || c.hold === a) return;
     if (gap < near + 14 && a.slowFor > 0 && a.v < v - 6) { c.side = a; c.resolved = true; c.from = c.s; return; }   // drives round a car in trouble
-    const room = ((corner.start - Math.floor(c.s / this.track.ds) + this.track.n) % this.track.n) * this.track.ds, spot = corner.passing > 15 || room > 380 || lapping || a.v < v * 0.86;
+    const to = (corner.start - Math.floor(c.s / this.track.ds) + this.track.n) % this.track.n, room = to > this.track.n / 2 ? 0 : to * this.track.ds, spot = corner.passing > 15 || room > 380 || lapping || a.v < v * 0.86;
     if (open && spot && gap < near + 0.16 * v && (v - a.v > 0.6 - 0.35 * c.ctl.attack / 100 || lapping) && !(a.side && a.side !== c)) {
       if (!lapping) { const block = a.ctl.defend / 100; if (c.tried !== c.seg) { c.tried = c.seg; c.baulk = c.rnd() < 0.22 * block * (lapped ? 1.4 : 1); } if (c.baulk) { if (gap < near) c.v = Math.min(v, a.v); return; } }
       c.side = a; c.resolved = false; c.sideAt = this.t; c.from = c.s; return;
@@ -335,11 +338,11 @@ export class Race {
         c.heat[i] = 0;
       }
       c.Teng += (pw / c.k.power * 0.62 - (c.Teng - this.air) * 0.0062 * c.der.cool * (0.35 + v / 75) * (1 - 0.38 * c.tow)) * dt;
-      const lo = c.pw > 0 ? (0.35 + 1.1 * (c.out.engine / 100) ** 3) : 0.1; c.engine = clamp(c.engine - (lo * 3.3e-6 + Math.max(0, c.Teng - 106) * 1.1e-6 * 6) * dt);
+      const lo = c.pw > 0 ? (0.30 + 1.9 * (c.out.engine / 100) ** 4) : 0.1; c.engine = clamp(c.engine - (lo * 3.3e-6 + Math.max(0, c.Teng - 106) * 1.1e-6 * 6) * dt);
       if (c.engine < 0.62 && c.rnd() < (0.62 - c.engine) * 0.0012 * dt) { this.retire(c, 'engine failure'); continue; }
       const bf = clamp(0.62 + (c.setup.brakeBias - 52) / 160, 0.3, 0.9);
       c.Tbrk[0] += (bw * bf * 1.15e-4 - (c.Tbrk[0] - this.air) * 0.030 * c.der.ducts * (0.3 + v / 70)) * dt; c.Tbrk[1] += (bw * (1 - bf) * 1.65e-4 - (c.Tbrk[1] - this.air) * 0.030 * c.der.ducts * (0.3 + v / 70)) * dt;
-      c.pads = Math.max(0, c.pads - bw * 1.35e-11 * (1 + Math.max(0, Math.max(...c.Tbrk) - 560) / 160) * dt);
+      c.pads = Math.max(0, c.pads - bw * 6.5e-11 * (1 + Math.max(0, Math.max(...c.Tbrk) - 560) / 160) * dt);
       const f = pw * dt / 9.0e6; c.fuel = Math.max(0, c.fuel - f); c.fuelUsed += f; if (c.fuel <= 0) { c.slow = 0.35; c.slowFor = 2; if (c.d > 0 && !c.pitWish) c.pitWish = { fuel: 60 }; }
       c.pw = c.bw = 0;
     }
@@ -365,8 +368,8 @@ export const publicTrack = T => ({ name: T.name, length: Math.round(T.n * T.ds),
 export function practiceFor(track, weather, budget = 100, cls = 'gt3') {
   let left = budget;
   return ({ setup, tyre, fuel, controls, laps = 3, air, wet = 0 } = {}) => {
-    laps = Math.min(Math.max(1, Math.round(laps)), left); if (laps < 1 || left < 1) return null; left -= laps;
-    const r = new Race({ track, laps, seed: 7, quiet: true, rain: 0, air: air ?? weather.airAt(0) + 2, wet, cars: [{ name: 'practice', class: cls, setup, tyre, fuel: fuel ?? 60, script: { drive: s => typeof controls === 'function' ? controls(s) : controls } }] });
+    if (left < 1) return null; laps = clamp(Math.round(num(laps, 3)), 1, left); left -= laps; air = num(air, weather.airAt(0) + 2); wet = clamp(num(wet, 0));
+    const r = new Race({ track, laps, seed: 7, quiet: true, rain: 0, air, wet, cars: [{ name: 'practice', class: cls, setup, tyre, fuel: fuel ?? 60, script: { drive: s => typeof controls === 'function' ? controls(s) : controls } }] });
     r.run(); const c = r.cars[0];
     return { laps: c.laps, average: c.laps.reduce((a, b) => a + b, 0) / c.laps.length, best: c.best, fuelPerLap: c.fuelUsed / Math.max(1, c.d / r.L), tyreTemp: c.tyres.T.map(Math.round), tyreWear: c.tyres.wear.map(x => +(x * 100).toFixed(1)), engineTemp: Math.round(c.Teng), brakeTemp: c.Tbrk.map(Math.round), floor: Math.round(c.floor * 100), lapsLeft: left };
   };

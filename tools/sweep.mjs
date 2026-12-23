@@ -1,0 +1,7 @@
+// Average lap over a stint for each setup slider, everything else held. A slider that is best at the same end everywhere is not a choice.
+// node tools/sweep.mjs <gt3|hypercar> [slider,slider]
+import fs from 'fs'; import { Race, loadTrack } from '../sim/race.js'; import { SETUP } from '../sim/car.js';
+const T = loadTrack(JSON.parse(fs.readFileSync(new URL('../tracks/spa.json', import.meta.url)))), cls = process.argv[2] ?? 'gt3', keys = process.argv[3]?.split(',') ?? Object.keys(SETUP);
+const base = { wing: 45, gearing: 45, brakeBias: 50, balance: 48, stiffness: 55, rideHeight: 60, pressureFront: 51, pressureRear: 51, radiator: 42, brakeDucts: 25 }, V = [1, 20, 40, 60, 80, 100];
+const lap = (setup, air, push) => { let s = 0; for (let k = 0; k < 3; k++) { const r = new Race({ track: T, laps: 20, seed: k + 1, quiet: true, rain: 0, air, wet: 0, cars: [{ name: 'x', class: cls, setup, tyre: 'medium', fuel: 108, script: { drive: () => ({ corner: 74, brake: push, exit: 74, engine: push, limits: 1 }) } }] }); r.run(); const c = r.cars[0]; s += c.laps.reduce((a, b) => a + b, 0) / c.laps.length / 3; } return s; };
+for (const [name, air, push] of [['cool 10 C, gentle', 10, 70], ['hot 30 C, hard', 30, 90]]) { const b = lap(base, air, push), o = {}; for (const k of keys) o[k] = Object.fromEntries(V.map(v => [v, +(lap({ ...base, [k]: v }, air, push) - b).toFixed(2)])); console.log(cls, name, 'base', b.toFixed(2)); console.table(o); }

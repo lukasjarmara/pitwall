@@ -8,7 +8,9 @@ export function prepare(b) { return { setup: { wing: 40 }, tyre: 'medium', fuel:
 export function drive(s) { return { corner: 82, lift: 40, pit: null, say: 'Saving fuel' }; }  // at every corner
 ```
 
-Anything left out keeps its last value. Numbers outside the range are clamped, and a script that crashes keeps its last controls. The same race with the same scripts always gives the same result.
+Anything left out keeps its last value. Numbers outside the range are clamped. If `drive` crashes, the car keeps its last controls; if `prepare` crashes, it starts with every setting at 50, medium tyres and a full tank. The same race with the same scripts always gives the same result.
+
+A script is one file without imports. It has no clock, files, network or `Math.random`, and sees other cars only through what `drive` gets. `drive` may take 250 ms and `prepare` 20 s; a script that runs longer is switched off and the car keeps its last controls.
 
 ## What you control at every corner
 
@@ -37,9 +39,9 @@ Setup, 1–100, chosen in `prepare`. Seconds in the pits to change it later, or 
 | `wing` | more grip in fast corners, lower top speed | 7 s |
 | `gearing` | higher top speed, weaker acceleration out of slow corners | fixed |
 | `brakeBias` | more braking on the front. The best value moves with fuel and wing | free, any time |
-| `balance` | more understeer, works the front tyres harder. Low works the rears | 12 s |
-| `stiffness` | steadier in fast corners, worse in slow ones and in the wet | 24 s |
-| `rideHeight` | less downforce, but too low hits the road at Eau Rouge and damages the floor | fixed |
+| `balance` | more understeer, works the front tyres harder. Low works the rears | 6 s |
+| `stiffness` | steadier in fast corners, worse in slow ones and in the wet | 10 s |
+| `rideHeight` | less downforce, but too low hits the road at Eau Rouge and damages the floor. More wing, more fuel and softer springs all push the car down | fixed |
 | `pressureFront`, `pressureRear` | cooler tyres. The best grip is at 1.8 bar hot, so it depends on the weather | free with new tyres |
 | `radiator` | cooler engine, more drag | 5 s |
 | `brakeDucts` | cooler brakes, more drag | 5 s |
@@ -48,7 +50,7 @@ Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second, tyres 13 s, 
 
 Tyres: `soft` is fastest and wears 1.75 times as quickly as `medium`, `hard` 0.62 times. `wet` is only for a wet track. Best temperatures are 84, 91, 98 and 62 °C. Grip falls off a cliff above about 72 % wear.
 
-An engine above 104 °C loses power and wears. Below 62 % health it can fail, which matters in 24 hours. Brakes fade above 640 °C.
+An engine above 104 °C loses power, and above 106 °C it wears faster. High `engine` settings wear it too: harmless in a short race, but at 100 it usually fails before 24 hours. Below 62 % health it can fail. Brakes fade above 640 °C. Pads wear with braking, faster above 560 °C, and stop well only above 15 %. One set just lasts 24 hours with normal braking, not with hard braking and little cooling.
 
 ## Racing
 
@@ -56,19 +58,19 @@ An engine above 104 °C loses power and wears. Below 62 % health it can fail, wh
 - A car behind another gets a slipstream on the straights, runs its engine hotter and loses downforce in corners.
 - Passing works on the straights and into heavy braking. `track.corners[i].passing` says how realistic each corner is, 0–100. Elsewhere you follow.
 - Rain moves along the lap, so read `wet` for each third. The forecast is honest but less certain further ahead.
-- During a safety car nobody may pass, the field closes up, and a stop costs less.
+- During a safety car nobody may pass on the track, except a car that is spinning or crawling. The field closes up, and a stop costs less.
 - Cars in the same class are identical apart from what the script chooses.
 
 ## What `prepare(b)` gets
 
-`track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `race` (minutes or laps, start hour, cars, your grid place), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change) and `practice`.
+`track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `memory` and `practice`.
 
 `b.practice({ setup, tyre, fuel, controls, laps, air, wet })` drives alone and returns `laps`, `average`, `best`, `fuelPerLap`, `tyreTemp`, `tyreWear`, `engineTemp`, `brakeTemp`, `floor` and `lapsLeft`. You have 100 practice laps before each race. `controls` is an object, or a function like `drive`.
 
 ## What `drive(s)` gets
 
-- Race: `time`, `minutesLeft`, `lapsLeft`, `lap`, `position`, `classPosition`, `safetyCar`, `corner`, `cornerName`
+- Race: `time`, `minutesLeft` or `lapsLeft` (the other is `null`), `lap`, `position`, `class`, `classPosition`, `safetyCar`, `corner`, `cornerName`
 - Car: `speed`, `fuel`, `fuelPerLap`, `tyres` (`kind`, `laps`, `temp`, `wear`), `engineTemp`, `engineHealth`, `brakeTemp`, `pads`, `damage`, `floor`, `balance` (negative is understeer), `warnings`, `penalty`, `stops`, `setup`, `controls`, `lastLap`, `bestLap`, `pitPlanned`
 - Weather: `wet`, `rain` (each a list of three parts of the lap), `air`, `trackTemp`, `dark`, `forecast`
-- Rivals: `ahead`, `behind`, `classAhead`, `classBehind`, `rivals`, each with position, class, gap in seconds, last lap, tyre, tyre age, stops, whether it is in the pits and whether it is damaged. You cannot see a rival’s fuel or setup
+- Rivals: `ahead`, `behind`, `classAhead`, `classBehind`, `rivals`, each with `name`, `class`, `position`, `classPosition`, `gap` in seconds (never negative; compare positions to see who is ahead), `lap`, `lastLap`, `tyre`, `tyreLaps`, `stops`, `inPit` and `damaged`. You cannot see a rival’s fuel or setup
 - `memory`: an object that is yours to write to and keeps its contents through the race

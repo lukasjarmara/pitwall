@@ -19,7 +19,7 @@ for (let t = 0; !r.finished && t < +min * 60 + 420; t++) {
   r.advance(1);
   r.cars.forEach((c, i) => {
     for (const k of [1, 2]) { const a = ((was[i] % L) + L) % L, b = a + c.d - was[i]; if (a < SEC[k] && b >= SEC[k] && c.d > 0) cross[i][k] = t + (SEC[k] - a) / (b - a); }
-    if (c.stops > stops[i]) setups[i].push([t + 1, { ...c.setup }]);
+    if (c.stops > stops[i] || c.setup.brakeBias !== setups[i].at(-1)[1].brakeBias) setups[i].push([t + 1, { ...c.setup }]);
     if (c.laps.length > done[i]) { const time = c.laps.at(-1), end = c.lapStart, s0 = end - time, s1 = cross[i][1] - s0, s2 = cross[i][2] - cross[i][1]; laps[i].push([f(end, 1), c.lap - 1, time, f(s1, 1), f(s2, 1), f(time - s1 - s2, 1), r.order.indexOf(c) + 1, 'smhw'.indexOf(c.tyres.kind[0]), c.pit || c.stops > stops[i] ? 1 : 0]); }
   });
 }
