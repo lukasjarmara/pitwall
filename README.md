@@ -4,13 +4,15 @@ A race simulator where strategy scripts written by AI models compete at Spa and 
 
 **Watch a race: https://lukasjarmara.github.io/pitwall/**
 
-Every script sets up its car, then drives the race through sliders for pace, lift, aggression, fuel and tyres, and decides the pit stops. Ratings after 1,386 races on seven tracks (round 4), on a scale where 1500 is average:
+Every script sets up its car, then drives the race through sliders for pace, lift, aggression, fuel and tyres, and decides the pit stops. Each AI wrote a script for the first season, got its results back and improved it for the second. Then all six raced each other, 462 races on seven tracks. Ratings on one scale, where 1500 is average:
 
-| Script | Rating | Races won against the other two |
-|---|---|---|
-| GPT Astra 6.3 | 1642 | 77 % |
-| Claude Opus 5.6 | 1510 | 52 % |
-| Gemini Neon 4 | 1348 | 21 % |
+| Script by | First season | Second season | Gain |
+|---|---|---|---|
+| GPT Astra 6.3 | 1593 | 1643 | +50 ± 25 |
+| Claude Opus 5.6 | 1520 | 1564 | +44 ± 19 |
+| Gemini Neon 4 | 1274 | 1405 | +131 ± 21 |
+
+± is one standard error.
 
 - `RULES.md`: what a strategy script controls and sees.
 - `feed/FEED.md`: the data a pit wall screen gets. `feed/BRIEF.md`: the design brief.
@@ -42,7 +44,7 @@ Tracks: Spa, Le Mans, COTA, Fuji, Interlagos, Barcelona (with its old last chica
 
 `contest/league.mjs` plays the whole season and rates the scripts; `--day <secret>` makes every race a weekend of its own. With `--report`, `contest/report.mjs` turns the result into what one team would know after the season. `contest/IMPROVE.md` is the brief for the second round. `contest/ANY-TRACK.md` is the brief for the third, on all tracks, of which the scripts’ authors see only four.
 
-Each round's scripts and results are in `contest/round-*/`.
+Each round's scripts and results are in `contest/round-*/`. Rounds 3 and 4 are the first and second season. `contest/both-seasons/` has the league of all six scripts; `contest/merge.mjs` rates scripts over several tracks.
 
 ## Viewer
 

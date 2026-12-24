@@ -1,0 +1,864 @@
+{
+ "all": {
+  "races": 462,
+  "rating": {
+   "Astra1": 1593,
+   "Opus1": 1520,
+   "Neon1": 1274,
+   "Astra2": 1643,
+   "Opus2": 1564,
+   "Neon2": 1405
+  },
+  "won %": {
+   "Astra1": 64,
+   "Opus1": 53,
+   "Neon1": 17,
+   "Astra2": 72,
+   "Opus2": 60,
+   "Neon2": 35
+  },
+  "won % against": {
+   "Astra1": {
+    "Opus1": 60,
+    "Neon1": 87,
+    "Astra2": 41,
+    "Opus2": 54,
+    "Neon2": 78
+   },
+   "Opus1": {
+    "Astra1": 40,
+    "Neon1": 82,
+    "Astra2": 32,
+    "Opus2": 43,
+    "Neon2": 66
+   },
+   "Neon1": {
+    "Astra1": 13,
+    "Opus1": 18,
+    "Astra2": 11,
+    "Opus2": 16,
+    "Neon2": 28
+   },
+   "Astra2": {
+    "Astra1": 59,
+    "Opus1": 68,
+    "Neon1": 89,
+    "Opus2": 62,
+    "Neon2": 81
+   },
+   "Opus2": {
+    "Astra1": 46,
+    "Opus1": 57,
+    "Neon1": 84,
+    "Astra2": 38,
+    "Neon2": 74
+   },
+   "Neon2": {
+    "Astra1": 22,
+    "Opus1": 34,
+    "Neon1": 72,
+    "Astra2": 19,
+    "Opus2": 26
+   }
+  },
+  "standard error": {
+   "Astra1": 15,
+   "Opus1": 11,
+   "Neon1": 13,
+   "Astra2": 13,
+   "Opus2": 12,
+   "Neon2": 11
+  },
+  "cars": 924,
+  "not finished": {
+   "Astra1": 12,
+   "Opus1": 9,
+   "Neon1": 7,
+   "Astra2": 10,
+   "Opus2": 9,
+   "Neon2": 1
+  },
+  "errors": {
+   "Astra1": 0,
+   "Opus1": 0,
+   "Neon1": 0,
+   "Astra2": 0,
+   "Opus2": 0,
+   "Neon2": 0
+  },
+  "gain": {
+   "Astra": {
+    "rating": 50,
+    "standard error": 25
+   },
+   "Opus": {
+    "rating": 44,
+    "standard error": 19
+   },
+   "Neon": {
+    "rating": 131,
+    "standard error": 21
+   }
+  }
+ },
+ "tracks": {
+  "spa": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1552,
+    "Opus1": 1562,
+    "Neon1": 1329,
+    "Astra2": 1598,
+    "Opus2": 1571,
+    "Neon2": 1388
+   },
+   "won %": {
+    "Astra1": 58,
+    "Opus1": 60,
+    "Neon1": 23,
+    "Astra2": 66,
+    "Opus2": 61,
+    "Neon2": 32
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 48,
+     "Neon1": 80,
+     "Astra2": 43,
+     "Opus2": 44,
+     "Neon2": 76
+    },
+    "Opus1": {
+     "Astra1": 52,
+     "Neon1": 79,
+     "Astra2": 48,
+     "Opus2": 47,
+     "Neon2": 73
+    },
+    "Neon1": {
+     "Astra1": 20,
+     "Opus1": 21,
+     "Astra2": 15,
+     "Opus2": 18,
+     "Neon2": 42
+    },
+    "Astra2": {
+     "Astra1": 57,
+     "Opus1": 52,
+     "Neon1": 85,
+     "Opus2": 58,
+     "Neon2": 77
+    },
+    "Opus2": {
+     "Astra1": 56,
+     "Opus1": 53,
+     "Neon1": 82,
+     "Astra2": 43,
+     "Neon2": 74
+    },
+    "Neon2": {
+     "Astra1": 24,
+     "Opus1": 27,
+     "Neon1": 58,
+     "Astra2": 23,
+     "Opus2": 26
+    }
+   }
+  },
+  "le-mans": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1578,
+    "Opus1": 1596,
+    "Neon1": 1147,
+    "Astra2": 1626,
+    "Opus2": 1595,
+    "Neon2": 1458
+   },
+   "won %": {
+    "Astra1": 60,
+    "Opus1": 63,
+    "Neon1": 7,
+    "Astra2": 67,
+    "Opus2": 62,
+    "Neon2": 42
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 46,
+     "Neon1": 93,
+     "Astra2": 42,
+     "Opus2": 50,
+     "Neon2": 69
+    },
+    "Opus1": {
+     "Astra1": 54,
+     "Neon1": 93,
+     "Astra2": 44,
+     "Opus2": 55,
+     "Neon2": 67
+    },
+    "Neon1": {
+     "Astra1": 7,
+     "Opus1": 8,
+     "Astra2": 8,
+     "Opus2": 5,
+     "Neon2": 6
+    },
+    "Astra2": {
+     "Astra1": 58,
+     "Opus1": 56,
+     "Neon1": 93,
+     "Opus2": 54,
+     "Neon2": 75
+    },
+    "Opus2": {
+     "Astra1": 50,
+     "Opus1": 45,
+     "Neon1": 95,
+     "Astra2": 46,
+     "Neon2": 76
+    },
+    "Neon2": {
+     "Astra1": 31,
+     "Opus1": 33,
+     "Neon1": 94,
+     "Astra2": 25,
+     "Opus2": 24
+    }
+   }
+  },
+  "fuji": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1631,
+    "Opus1": 1518,
+    "Neon1": 1162,
+    "Astra2": 1743,
+    "Opus2": 1554,
+    "Neon2": 1393
+   },
+   "won %": {
+    "Astra1": 68,
+    "Opus1": 51,
+    "Neon1": 9,
+    "Astra2": 82,
+    "Opus2": 57,
+    "Neon2": 34
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 69,
+     "Neon1": 94,
+     "Astra2": 34,
+     "Opus2": 57,
+     "Neon2": 83
+    },
+    "Opus1": {
+     "Astra1": 31,
+     "Neon1": 92,
+     "Astra2": 21,
+     "Opus2": 48,
+     "Neon2": 65
+    },
+    "Neon1": {
+     "Astra1": 6,
+     "Opus1": 8,
+     "Astra2": 3,
+     "Opus2": 11,
+     "Neon2": 16
+    },
+    "Astra2": {
+     "Astra1": 66,
+     "Opus1": 79,
+     "Neon1": 97,
+     "Opus2": 76,
+     "Neon2": 92
+    },
+    "Opus2": {
+     "Astra1": 43,
+     "Opus1": 52,
+     "Neon1": 89,
+     "Astra2": 24,
+     "Neon2": 75
+    },
+    "Neon2": {
+     "Astra1": 17,
+     "Opus1": 35,
+     "Neon1": 84,
+     "Astra2": 8,
+     "Opus2": 25
+    }
+   }
+  },
+  "monza": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1552,
+    "Opus1": 1561,
+    "Neon1": 1302,
+    "Astra2": 1623,
+    "Opus2": 1596,
+    "Neon2": 1366
+   },
+   "won %": {
+    "Astra1": 58,
+    "Opus1": 59,
+    "Neon1": 20,
+    "Astra2": 69,
+    "Opus2": 65,
+    "Neon2": 29
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 51,
+     "Neon1": 80,
+     "Astra2": 37,
+     "Opus2": 44,
+     "Neon2": 78
+    },
+    "Opus1": {
+     "Astra1": 49,
+     "Neon1": 84,
+     "Astra2": 41,
+     "Opus2": 44,
+     "Neon2": 79
+    },
+    "Neon1": {
+     "Astra1": 20,
+     "Opus1": 16,
+     "Astra2": 14,
+     "Opus2": 15,
+     "Neon2": 36
+    },
+    "Astra2": {
+     "Astra1": 63,
+     "Opus1": 59,
+     "Neon1": 86,
+     "Opus2": 56,
+     "Neon2": 80
+    },
+    "Opus2": {
+     "Astra1": 56,
+     "Opus1": 56,
+     "Neon1": 85,
+     "Astra2": 44,
+     "Neon2": 83
+    },
+    "Neon2": {
+     "Astra1": 22,
+     "Opus1": 21,
+     "Neon1": 64,
+     "Astra2": 20,
+     "Opus2": 17
+    }
+   }
+  },
+  "interlagos": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1611,
+    "Opus1": 1480,
+    "Neon1": 1292,
+    "Astra2": 1628,
+    "Opus2": 1546,
+    "Neon2": 1443
+   },
+   "won %": {
+    "Astra1": 67,
+    "Opus1": 46,
+    "Neon1": 19,
+    "Astra2": 70,
+    "Opus2": 57,
+    "Neon2": 40
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 68,
+     "Neon1": 89,
+     "Astra2": 45,
+     "Opus2": 60,
+     "Neon2": 76
+    },
+    "Opus1": {
+     "Astra1": 33,
+     "Neon1": 79,
+     "Astra2": 28,
+     "Opus2": 38,
+     "Neon2": 54
+    },
+    "Neon1": {
+     "Astra1": 11,
+     "Opus1": 21,
+     "Astra2": 14,
+     "Opus2": 19,
+     "Neon2": 29
+    },
+    "Astra2": {
+     "Astra1": 55,
+     "Opus1": 72,
+     "Neon1": 86,
+     "Opus2": 62,
+     "Neon2": 75
+    },
+    "Opus2": {
+     "Astra1": 40,
+     "Opus1": 62,
+     "Neon1": 81,
+     "Astra2": 38,
+     "Neon2": 64
+    },
+    "Neon2": {
+     "Astra1": 24,
+     "Opus1": 46,
+     "Neon1": 71,
+     "Astra2": 25,
+     "Opus2": 36
+    }
+   }
+  },
+  "cota": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1630,
+    "Opus1": 1463,
+    "Neon1": 1341,
+    "Astra2": 1650,
+    "Opus2": 1525,
+    "Neon2": 1392
+   },
+   "won %": {
+    "Astra1": 70,
+    "Opus1": 44,
+    "Neon1": 26,
+    "Astra2": 73,
+    "Opus2": 54,
+    "Neon2": 33
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 73,
+     "Neon1": 86,
+     "Astra2": 46,
+     "Opus2": 66,
+     "Neon2": 81
+    },
+    "Opus1": {
+     "Astra1": 27,
+     "Neon1": 70,
+     "Astra2": 24,
+     "Opus2": 38,
+     "Neon2": 61
+    },
+    "Neon1": {
+     "Astra1": 14,
+     "Opus1": 30,
+     "Astra2": 14,
+     "Opus2": 26,
+     "Neon2": 43
+    },
+    "Astra2": {
+     "Astra1": 54,
+     "Opus1": 76,
+     "Neon1": 86,
+     "Opus2": 70,
+     "Neon2": 81
+    },
+    "Opus2": {
+     "Astra1": 34,
+     "Opus1": 62,
+     "Neon1": 74,
+     "Astra2": 30,
+     "Neon2": 71
+    },
+    "Neon2": {
+     "Astra1": 19,
+     "Opus1": 39,
+     "Neon1": 58,
+     "Astra2": 19,
+     "Opus2": 29
+    }
+   }
+  },
+  "barcelona": {
+   "races": 66,
+   "rating": {
+    "Astra1": 1625,
+    "Opus1": 1472,
+    "Neon1": 1262,
+    "Astra2": 1676,
+    "Opus2": 1577,
+    "Neon2": 1389
+   },
+   "won %": {
+    "Astra1": 68,
+    "Opus1": 45,
+    "Neon1": 17,
+    "Astra2": 76,
+    "Opus2": 61,
+    "Neon2": 33
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 69,
+     "Neon1": 88,
+     "Astra2": 42,
+     "Opus2": 59,
+     "Neon2": 84
+    },
+    "Opus1": {
+     "Astra1": 31,
+     "Neon1": 79,
+     "Astra2": 20,
+     "Opus2": 34,
+     "Neon2": 62
+    },
+    "Neon1": {
+     "Astra1": 12,
+     "Opus1": 21,
+     "Astra2": 6,
+     "Opus2": 16,
+     "Neon2": 28
+    },
+    "Astra2": {
+     "Astra1": 58,
+     "Opus1": 80,
+     "Neon1": 94,
+     "Opus2": 61,
+     "Neon2": 86
+    },
+    "Opus2": {
+     "Astra1": 41,
+     "Opus1": 66,
+     "Neon1": 84,
+     "Astra2": 39,
+     "Neon2": 76
+    },
+    "Neon2": {
+     "Astra1": 16,
+     "Opus1": 38,
+     "Neon1": 72,
+     "Astra2": 14,
+     "Opus2": 24
+    }
+   }
+  }
+ },
+ "events": {
+  "sprint": {
+   "races": 126,
+   "rating": {
+    "Astra1": 1585,
+    "Opus1": 1442,
+    "Neon1": 1343,
+    "Astra2": 1607,
+    "Opus2": 1501,
+    "Neon2": 1523
+   },
+   "won %": {
+    "Astra1": 64,
+    "Opus1": 40,
+    "Neon1": 25,
+    "Astra2": 67,
+    "Opus2": 50,
+    "Neon2": 54
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 73,
+     "Neon1": 81,
+     "Astra2": 44,
+     "Opus2": 60,
+     "Neon2": 62
+    },
+    "Opus1": {
+     "Astra1": 27,
+     "Neon1": 65,
+     "Astra2": 33,
+     "Opus2": 40,
+     "Neon2": 35
+    },
+    "Neon1": {
+     "Astra1": 19,
+     "Opus1": 35,
+     "Astra2": 16,
+     "Opus2": 29,
+     "Neon2": 25
+    },
+    "Astra2": {
+     "Astra1": 56,
+     "Opus1": 67,
+     "Neon1": 84,
+     "Opus2": 69,
+     "Neon2": 62
+    },
+    "Opus2": {
+     "Astra1": 40,
+     "Opus1": 60,
+     "Neon1": 71,
+     "Astra2": 31,
+     "Neon2": 48
+    },
+    "Neon2": {
+     "Astra1": 38,
+     "Opus1": 65,
+     "Neon1": 75,
+     "Astra2": 38,
+     "Opus2": 52
+    }
+   }
+  },
+  "hour": {
+   "races": 126,
+   "rating": {
+    "Astra1": 1590,
+    "Opus1": 1529,
+    "Neon1": 1305,
+    "Astra2": 1582,
+    "Opus2": 1589,
+    "Neon2": 1406
+   },
+   "won %": {
+    "Astra1": 64,
+    "Opus1": 54,
+    "Neon1": 20,
+    "Astra2": 63,
+    "Opus2": 64,
+    "Neon2": 34
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 58,
+     "Neon1": 83,
+     "Astra2": 52,
+     "Opus2": 50,
+     "Neon2": 78
+    },
+    "Opus1": {
+     "Astra1": 42,
+     "Neon1": 81,
+     "Astra2": 42,
+     "Opus2": 40,
+     "Neon2": 67
+    },
+    "Neon1": {
+     "Astra1": 17,
+     "Opus1": 19,
+     "Astra2": 17,
+     "Opus2": 16,
+     "Neon2": 32
+    },
+    "Astra2": {
+     "Astra1": 48,
+     "Opus1": 58,
+     "Neon1": 83,
+     "Opus2": 49,
+     "Neon2": 76
+    },
+    "Opus2": {
+     "Astra1": 50,
+     "Opus1": 60,
+     "Neon1": 84,
+     "Astra2": 51,
+     "Neon2": 75
+    },
+    "Neon2": {
+     "Astra1": 22,
+     "Opus1": 33,
+     "Neon1": 68,
+     "Astra2": 24,
+     "Opus2": 25
+    }
+   }
+  },
+  "six": {
+   "races": 84,
+   "rating": {
+    "Astra1": 1583,
+    "Opus1": 1561,
+    "Neon1": 1245,
+    "Astra2": 1667,
+    "Opus2": 1585,
+    "Neon2": 1359
+   },
+   "won %": {
+    "Astra1": 62,
+    "Opus1": 58,
+    "Neon1": 15,
+    "Astra2": 74,
+    "Opus2": 62,
+    "Neon2": 29
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 54,
+     "Neon1": 88,
+     "Astra2": 37,
+     "Opus2": 51,
+     "Neon2": 80
+    },
+    "Opus1": {
+     "Astra1": 46,
+     "Neon1": 88,
+     "Astra2": 33,
+     "Opus2": 47,
+     "Neon2": 77
+    },
+    "Neon1": {
+     "Astra1": 12,
+     "Opus1": 12,
+     "Astra2": 8,
+     "Opus2": 12,
+     "Neon2": 30
+    },
+    "Astra2": {
+     "Astra1": 63,
+     "Opus1": 67,
+     "Neon1": 92,
+     "Opus2": 64,
+     "Neon2": 85
+    },
+    "Opus2": {
+     "Astra1": 49,
+     "Opus1": 53,
+     "Neon1": 88,
+     "Astra2": 36,
+     "Neon2": 85
+    },
+    "Neon2": {
+     "Astra1": 20,
+     "Opus1": 23,
+     "Neon1": 70,
+     "Astra2": 15,
+     "Opus2": 15
+    }
+   }
+  },
+  "weekend": {
+   "races": 84,
+   "rating": {
+    "Astra1": 1576,
+    "Opus1": 1547,
+    "Neon1": 1238,
+    "Astra2": 1644,
+    "Opus2": 1620,
+    "Neon2": 1375
+   },
+   "won %": {
+    "Astra1": 61,
+    "Opus1": 56,
+    "Neon1": 14,
+    "Astra2": 71,
+    "Opus2": 67,
+    "Neon2": 31
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 55,
+     "Neon1": 89,
+     "Astra2": 39,
+     "Opus2": 42,
+     "Neon2": 79
+    },
+    "Opus1": {
+     "Astra1": 45,
+     "Neon1": 86,
+     "Astra2": 37,
+     "Opus2": 41,
+     "Neon2": 72
+    },
+    "Neon1": {
+     "Astra1": 11,
+     "Opus1": 14,
+     "Astra2": 8,
+     "Opus2": 10,
+     "Neon2": 29
+    },
+    "Astra2": {
+     "Astra1": 61,
+     "Opus1": 63,
+     "Neon1": 92,
+     "Opus2": 52,
+     "Neon2": 86
+    },
+    "Opus2": {
+     "Astra1": 58,
+     "Opus1": 59,
+     "Neon1": 90,
+     "Astra2": 48,
+     "Neon2": 82
+    },
+    "Neon2": {
+     "Astra1": 21,
+     "Opus1": 28,
+     "Neon1": 71,
+     "Astra2": 14,
+     "Opus2": 18
+    }
+   }
+  },
+  "day": {
+   "races": 42,
+   "rating": {
+    "Astra1": 1653,
+    "Opus1": 1535,
+    "Neon1": 1189,
+    "Astra2": 1762,
+    "Opus2": 1540,
+    "Neon2": 1321
+   },
+   "won %": {
+    "Astra1": 70,
+    "Opus1": 54,
+    "Neon1": 12,
+    "Astra2": 84,
+    "Opus2": 55,
+    "Neon2": 26
+   },
+   "won % against": {
+    "Astra1": {
+     "Opus1": 62,
+     "Neon1": 94,
+     "Astra2": 35,
+     "Opus2": 69,
+     "Neon2": 92
+    },
+    "Opus1": {
+     "Astra1": 38,
+     "Neon1": 89,
+     "Astra2": 17,
+     "Opus2": 49,
+     "Neon2": 77
+    },
+    "Neon1": {
+     "Astra1": 6,
+     "Opus1": 11,
+     "Astra2": 4,
+     "Opus2": 12,
+     "Neon2": 26
+    },
+    "Astra2": {
+     "Astra1": 65,
+     "Opus1": 83,
+     "Neon1": 96,
+     "Opus2": 77,
+     "Neon2": 95
+    },
+    "Opus2": {
+     "Astra1": 31,
+     "Opus1": 51,
+     "Neon1": 88,
+     "Astra2": 23,
+     "Neon2": 81
+    },
+    "Neon2": {
+     "Astra1": 8,
+     "Opus1": 23,
+     "Neon1": 74,
+     "Astra2": 5,
+     "Opus2": 19
+    }
+   }
+  }
+ }
+}

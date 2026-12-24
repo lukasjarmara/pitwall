@@ -1,0 +1,7 @@
+// Turns races into ratings like those of chess engines, on a scale where the average script has 1500.
+// games between two contestants; every event and class weighs the same however many races it has
+export const games = rs => { const g = {}, count = {}; for (const r of rs) count[r.kind] = (count[r.kind] || 0) + 1; for (const r of rs) for (const cls of ['hypercar', 'gt3']) { const w = 1 / count[r.kind], c = r.rows.filter(x => x.class === cls); for (const a of c) for (const b of c) if (a.team !== b.team) { const k = a.team + '|' + b.team, e = g[k] ??= { won: 0, n: 0 }; e.n += w; if (a.classPlace < b.classPlace) e.won += w; } } return g; };
+// each step is a share of the games played, so that the fit settles however many there are
+export const elo = (g, names, rounds = 4000) => { const R = Object.fromEntries(names.map(n => [n, 0])); for (let it = 0; it < rounds; it++) for (const a of names) { let d = 0, n = 0; for (const b of names) { const e = g[a + '|' + b]; if (e) n += e.n, d += e.won + 0.02 * e.n - 1.04 * e.n / (1 + 10 ** ((R[b] - R[a]) / 400)); } if (n) R[a] += d / n * 700; } const m = names.reduce((s, n) => s + R[n], 0) / names.length; return Object.fromEntries(names.map(n => [n, Math.round(1500 + R[n] - m)])); };
+// share of games a script won, in percent; `against` limits it to some opponents
+export const share = (g, a, names, against = names) => { let w = 0, n = 0; for (const b of against) { const e = g[a + '|' + b]; if (e) { w += e.won; n += e.n; } } return n ? Math.round(100 * w / n) : null; };
