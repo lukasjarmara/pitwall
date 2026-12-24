@@ -110,7 +110,7 @@ view.onpointermove = e => { const p = ptr.get(e.pointerId); if (!p) return; cons
 view.onpointerup = view.onpointercancel = e => { ptr.delete(e.pointerId); if (e.type === 'pointerup' && start && !start[2]) { const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, d = e.pointerType === 'touch' ? 44 : 30; for (const q of screen) { if (!q.on || q.d > 3000 && V.kind !== 'circuit' && V.kind !== 'air') continue; const m = Math.min(Math.hypot(q.x - x, q.y - y), q.off ? 1e9 : Math.hypot((q.x - x) * .8, q.ty + 10 - y)); if (m < d) { d = m; best = q.id; } } const now = performance.now(); if (best != null) choose(best); else if (now - lastTap < 350) { V.user = { yaw: 0, tilt: 0, zoom: 1 }; wake(); } lastTap = now; } if (!ptr.size) start = null; };
 view.addEventListener('wheel', e => { e.preventDefault(); V.user.zoom = clamp(V.user.zoom * Math.exp(e.deltaY * .001), .25, 3); wake(); }, { passive: false });
 new ResizeObserver(() => { mapW = 0; resize(); if (S && ready) hud(S, performance.now()); wake(); }).observe(view); document.addEventListener('visibilitychange', () => { lastT = performance.now(); late = []; });
-$('#credit').textContent = T.credit;
+$('#credit span').textContent = T.credit;
 V.go = go; V.setMode = mode; V.choose = choose; V.stats = () => ({ level, ...gl.info.render }); press(); button();
 // every shader is built while loading, so that no camera stutters the first time it is used
 const warm = () => { gl.setSize(8, 8, false); const was = []; V.scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); gl.render(V.scene, cam); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } };

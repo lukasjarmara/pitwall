@@ -43,6 +43,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--pick);outline-o
 #spots{position:absolute;right:12px;bottom:80px;background:var(--panel);border-radius:8px;padding:6px;display:none;grid-template-columns:1fr 1fr;gap:2px;width:290px}#spots button{padding:8px 9px;border-radius:5px}#spots button:hover{background:rgba(255,255,255,.1)}#spots button[aria-pressed=true]{background:var(--text);color:var(--ink)}
 .static #spots{display:grid}.static #news{bottom:calc(84px + var(--sh,0px))}
 #credit{position:absolute;right:14px;bottom:0;font-size:9.5px;line-height:12px;color:#dfe7dc;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+#credit a{color:inherit;pointer-events:auto}
 #load{position:absolute;inset:0;background:var(--ink);display:grid;place-items:center;font-size:20px;z-index:9;transition:opacity .5s}
 @media (max-width:1180px) and (min-width:761px){#order{width:236px}#story{left:260px;max-width:380px}#news{width:240px}.seg button{min-width:30px;padding:0 6px}#bar{gap:8px}}
 @media (max-height:720px) and (min-width:761px){#order{top:6px;padding:4px 0}#story .say,#map{display:none}#order,#story,#news{zoom:.8}}
@@ -68,7 +69,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--pick);outline-o
  <section id="state" aria-label="Time and weather"><div class="line"><div id="clock"></div><div id="left"></div></div><div id="sky"></div><canvas id="map" aria-label="Track map. Click a place to put the trackside camera there"></canvas></section>
  <div id="flag" role="status"></div><section id="story" aria-label="Car on screen"></section><div id="news"></div><div id="spots" role="group" aria-label="Trackside places"></div>
  <div id="bar"><div id="transport"><button id="play"></button><div id="speeds" class="seg" role="group" aria-label="Speed"></div><div id="seek"><canvas></canvas><input type="range" min="0" step="1" value="0" aria-label="Race time"><div id="hint"></div></div></div><div id="cams" class="seg" role="group" aria-label="Camera"></div></div>
- <div id="credit"></div><div id="load">Loading the circuit</div>
+ <div id="credit">Made by <a href="https://jarmara.me/en">Lukáš Jarmara</a> · <span></span></div><div id="load">Loading the circuit</div>
 </div>
 <script src="../race.js"></script><script src="../feed.js"></script><script src="../land.js"></script>
 <script src="../three.js"></script>
