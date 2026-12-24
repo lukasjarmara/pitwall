@@ -28,3 +28,5 @@ Tracks: Spa, Le Mans, COTA, Fuji, Interlagos, Barcelona (with its old last chica
 `contest/league.mjs` plays the whole season and rates the scripts; `--day <secret>` makes every race a weekend of its own. With `--report`, `contest/report.mjs` turns the result into what one team would know after the season. `contest/IMPROVE.md` is the brief for the second round. `contest/ANY-TRACK.md` is the brief for the third, on all tracks, of which the scripts’ authors see only four.
 
 `viewer/kit/` is what each AI model gets to build a race viewer: ground heights and an aerial photo of Spa, Three.js, the feed and a speed test. `python3 tools/build_ground.py <survey> tracks/spa.json viewer/kit/ground.js` rebuilds the ground (needs numpy and pillow). Copy `feed/feed.js` and recordings (`race.js`, `race-24h.js`) next to it.
+
+Each round's scripts and results are in `contest/round-*/`. Round 3 (any track): Astra 1650, Opus 1545, Neon 1305 over 1,386 races on seven tracks.
