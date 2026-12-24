@@ -1,0 +1,8 @@
+// Records the race the viewer plays: one hour at Spa with rain, the three AI teams against the house drivers.
+// node tools/viewer-race.mjs <round> <seed> <out.js>      viewer/race.js is round 4, seed 4
+import fs from 'fs'; import { setUp } from '../contest/race.mjs'; import { record } from '../feed/record.mjs';
+const [round, seed, out] = process.argv.slice(2), names = ['Opus', 'Astra', 'Neon'], source = n => fs.readFileSync(new URL(`../contest/round-${round}/${n.toLowerCase()}.js`, import.meta.url), 'utf8');
+const CODE = { 'Cool head': 'COO', Sprinter: 'SPR', Slipstreamer: 'SLI', 'Corner king': 'COR', 'Engine saver': 'ENG', Hothead: 'HOT', Brawler: 'BRW', Balanced: 'BAL', 'Low wing': 'LOW', 'Early stopper': 'EAR', 'Rain gambler': 'RAI', 'High wing': 'HIG', Gentleman: 'GEN', 'Long runner': 'LON', Steady: 'STE', 'Flat out': 'FLA', Opus: 'OPU', Astra: 'AST', Neon: 'NEO' }, NUMBER = [7, 50, 12, 8, 51, 5, 21, 33, 46, 92, 58, 88, 91, 63, 77, 99];
+const { race, team } = setUp({ track: 'spa', contestants: [0, 1, 2].map(i => names[(i + +seed) % 3]).map(name => ({ name, source: source(name) })), start: 'middle', minutes: 60, rain: .8, hour: 19.6, seed: 7000 + +seed, day: 'viewer ' + seed });
+fs.writeFileSync(out, record(race, { name: 'One hour at Spa', minutes: 60, start: 19.6, cars: race.cars.map((c, i) => ({ number: NUMBER[i], code: CODE[c.name], team: team[i] })) }));
+const kinds = {}; for (const e of race.log) kinds[e.type] = (kinds[e.type] ?? 0) + 1; console.log(seed, race.result().map(x => race.cars[x.car].name + (x.time ? '' : ' (out)')).join(' > '), JSON.stringify(kinds), 'script errors', race.cars.reduce((s, c) => s + (c.errors ?? c.entry?.errors ?? 0), 0));

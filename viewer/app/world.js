@@ -67,6 +67,8 @@ V.pitLen = pitLen;
 V.lane = (u, l, o = {}) => { const f = clamp(u / pitLen, 0, .9999) * pitN, i = Math.floor(f), t = f - i, a = pp[i], b = pp[i + 1], c = pp[Math.max(0, i - 1)], d = pp[Math.min(pitN, i + 2)]; let x = mix(b.x - c.x, d.x - a.x, t), y = mix(b.y - c.y, d.y - a.y, t); const m = Math.hypot(x, y); x /= m; y /= m; o.tx = x; o.ty = y; o.bank = 0; o.x = mix(a.x, b.x, t) - y * l; o.y = mix(a.y, b.y, t) + x * l; o.h = mix(pitH[i], pitH[i + 1], t) + .07; o.slope = (pitH[i + 1] - pitH[i]) / (pitLen / pitN); return o; };
 const laneAt = y => { let b = 1e9, k = 0; for (let i = 100; i <= pitN; i++) { const d = Math.abs(pp[i].y - y); if (d < b) { b = d; k = i; } } return k / pitN * pitLen; };
 const boxA = laneAt(-222), boxB = laneAt(-36); V.box = c => mix(boxA, boxB, (c + .5) / PitFeed.race.cars.length); V.boxA = boxA; V.boxB = boxB;
+// the garages stand in a straight line and the lane does not: how far to the right of it a car stops, 2.7 m clear of the doors
+V.garage = [[161, -231], [48.5, -24.2]]; const stopOut = u => { const [[ax, ay], [bx, by]] = V.garage, m = Math.hypot(bx - ax, by - ay), q = V.lane(u, 0); return clamp(((q.x - ax) * (ay - by) + (q.y - ay) * (bx - ax)) / m - 2.7, 2.2, 5.2); }; V.stopOut = PitFeed.race.cars.map((_, i) => stopOut(V.box(i)));
 const nearLane = (x, y) => { let b = 1e9; for (let i = 0; i <= pitN; i += 2) b = Math.min(b, (pp[i].x - x) ** 2 + (pp[i].y - y) ** 2); return Math.sqrt(b); };
 
 /* ---------- barriers, traced from the aerial photo: [metres into the lap, metres from the racing line]. T = tyre wall, W = steel barrier ---------- */

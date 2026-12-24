@@ -7,9 +7,9 @@ const { T, L, G, TAU, U, n, at, lin, X, Y, H, B, dL, dR, tx, ty, K, hts, sOf, eO
 
 /* ground from the wide photo */
 const shine = `vec3 wetten(vec3 c,vec3 p,vec3 n,float wet,float puddle,vec3 lamp){ vec3 v=normalize(p-cameraPosition), r=reflect(v,n); float f=.03+.97*pow(1.-max(dot(-v,n),0.),5.); return mix(c*(1.-.45*wet),around(r)+lamp*.10,clamp(f*wet*mix(.30,1.,puddle),0.,.92)); }`;
-const land = `vec3 land(vec2 p){ float a=texture2D(uNoise,p*.0005).r,b=texture2D(uNoise,p*.0031).g,c=texture2D(uNoise,p*.021).b; return mix(vec3(.026,.044,.018),vec3(.052,.076,.026),smoothstep(.44,.66,a*.7+b*.3))*(.55+.5*b+.4*c); }`;
+const land = `vec3 land(vec2 p){ float a=texture2D(uNoise,p*.0005).r,b=texture2D(uNoise,p*.0031).g,c=texture2D(uNoise,p*.021).b; return mix(vec3(.036,.055,.020),vec3(.076,.096,.031),smoothstep(.40,.64,a*.7+b*.3))*(.60+.5*b+.4*c); }`;
 const groundF = `varying vec3 vP,vN,vL; varying vec2 vUv; varying float vW; ${land}
-void main(){ float d=distance(vP,cameraPosition); Ground s=ground(texture2D(uWide,vUv).rgb,vec3(0.),vP.xz,0.,0.,d); vec3 c=s.c; vec2 e=min(vUv,1.-vUv)*vec2(2280.,3072.); c=mix(land(vP.xz),c,smoothstep(10.,190.,min(e.x,e.y)+(texture2D(uNoise,vP.xz*.02).b-.5)*160.));
+void main(){ float d=distance(vP,cameraPosition); Ground s=ground(texture2D(uWide,vUv).rgb,vec3(0.),vP.xz,0.,0.,d); vec3 c=s.c; vec2 e=min(vUv,1.-vUv)*vec2(2280.,3072.); c=mix(land(vP.xz),c,smoothstep(20.,460.,min(e.x,e.y)+(texture2D(uNoise,vP.xz*.0021).r-.5)*420.+(texture2D(uNoise,vP.xz*.02).b-.5)*120.));
  c*=1.-.32*vW; float sh=shade(vP); gl_FragColor=vec4(haze(c*(lit(normalize(vN+s.n-vec3(0.,1.,0.)),sh)+vL),vP),1.); }`;
 const gm = mat(`attribute float aS; varying vec3 vP,vN,vL; varying vec2 vUv; varying float vW; void main(){ vP=position; vUv=uv; vN=normal; vW=wetAt(aS); vL=flood(position); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, V.surface + groundF, { shade: true });
 // the coarse ground stays out of sight under the finer roadside
@@ -98,7 +98,7 @@ add(geo(keP, keI, { aK: [keK, 2] }), kerbM, { name: 'kerb' }); { const g = geo(w
   const beside = (s0, s1, l0, l1, h, front, roof, over = .6) => { const m = Math.max(1, Math.round((s1 - s0) / 26)); for (let i = 0; i < m; i++) { const g = m > 1 ? .5 : 0, p = (s, l) => { const q = V.road(s, l); return [q.x, q.y]; }, a = mix(s0, s1, i / m), b = mix(s0, s1, (i + 1) / m) - g, c = [p(a, l0), p(b, l0), p(b, l1), p(a, l1)], [f, t] = floorOf(c); prism(c, f, t + h, [front, 1, 1, 1], roof, over); } };
   const stand = (a, b, deep, roof) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (b[1] - a[1]) / l, y = -(b[0] - a[0]) / l, base = Math.max(V.floor(...a), V.floor(...b)), rows = 9; for (let i = 0; i < rows; i++) { const c = deep * .86 / rows, s = i * c, up = 8.4 / rows, z = 1.4 + i * up, q = (p, k) => [p[0] + x * k, p[1] + y * k], g = (p, h) => [p[0], base + h, -p[1]]; quad(g(q(b, s), i ? z - up : -3), g(q(a, s), i ? z - up : -3), g(q(a, s), z), g(q(b, s), z), i ? 2 : 1, l, up); quad(g(q(a, s), z), g(q(b, s), z), g(q(b, s + c), z), g(q(a, s + c), z), 4, l, 1); }
     const m = (p, k) => [p[0] + x * k, p[1] + y * k]; block(m(a, deep * .87), m(b, deep * .87), deep * .13, 0, 13, 1, roof); block(m(a, 1), m(b, 1), deep - 1, 13, .5, 7, roof); for (let i = 0; i <= 5; i++) { const p = [mix(a[0], b[0], i / 5), mix(a[1], b[1], i / 5)], q = m(p, 2.2); prism([[q[0] - .2, q[1] - .2], [q[0] + .2, q[1] - .2], [q[0] + .2, q[1] + .2], [q[0] - .2, q[1] + .2]], base, base + 13, [4, 4, 4, 4], 4); } };
-  block([161, -231], [47, -25], 24, 0, 4.6, 3, 7); block([161, -231], [47, -25], 23, 4.6, 6.4, 1, 7, 1.6); block([194, -278], [170, -238], 14, 0, 6, 1, 7, .5);
+  block(...V.garage, 24, 0, 4.6, 3, 7); block(...V.garage, 23, 4.6, 6.4, 1, 7, 1.6); block([194, -278], [170, -238], 14, 0, 6, 1, 7, .5);
   stand([91, -197], [137, -271], 24, 5); stand([346, -118], [264, -50], 26, 4); stand([425, -165], [474, -86], 13, 7);
   // the old pits below La Source, on the right going down to Eau Rouge, and the round tower between them
   beside(588, 640, -13, -22, 7.5, 3, 4); beside(643, 684, -13.5, -23, 6, 3, 7); beside(733, 862, -14.5, -23.5, 6.4, 3, 7);

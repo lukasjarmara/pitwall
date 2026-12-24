@@ -29,7 +29,7 @@ V.place = s => {
   apart('lat', 3);
   for (const p of S) {
     const c = p.c; let o;
-    if (p.pit) { const u = pitU(c.at, p.id), stop = V.box(p.id); o = V.lane(u, -5.2 * (1 - smooth(5, 24, Math.abs(u - stop))) , a); const k = Math.min(smooth(0, 55, u), smooth(0, 45, V.pitLen - u)); if (k < 1) { const r = V.road(c.at, p.lat, b); for (const f of ['x', 'y', 'h', 'tx', 'ty', 'slope', 'bank']) o[f] = mix(r[f], o[f], k); } if (u > V.pitLen * .8) p.lat = -(V.edgeR(c.at) - 1.9); p.latV = 0; }
+    if (p.pit) { const u = pitU(c.at, p.id), stop = V.box(p.id); o = V.lane(u, -V.stopOut[p.id] * (1 - smooth(5, 24, Math.abs(u - stop))) , a); const k = Math.min(smooth(0, 55, u), smooth(0, 45, V.pitLen - u)); if (k < 1) { const r = V.road(c.at, p.lat, b); for (const f of ['x', 'y', 'h', 'tx', 'ty', 'slope', 'bank']) o[f] = mix(r[f], o[f], k); } if (u > V.pitLen * .8) p.lat = -(V.edgeR(c.at) - 1.9); p.latV = 0; }
     else if (c.status === 'out') { const side = V.curve(c.at) > 0 ? -1 : 1, e = (side > 0 ? V.edgeL(c.at) : V.edgeR(c.at)) + Math.min(4, V.barrier(c.at, side) - 1.4); o = V.road(c.at, side * e, a); o.h = V.floor(o.x, o.y); const x = s.events.findLast(e => e.type === 'out' && e.car === p.id); p.show = !x || s.time - x.time < 150; p.latV = 0; }
     else { o = V.road(c.at, p.lat, a); if (p.wide) o.h = Math.max(o.h, V.floor(o.x, o.y)); }
     p.x = o.x; p.y = o.y; p.h = o.h; p.tx = o.tx; p.ty = o.ty; p.slope = o.slope; p.bank = o.bank; p.yaw = Math.atan2(o.ty, o.tx) + clamp(p.latV / Math.max(12, p.v), -.16, .16) + (p.spin % (Math.PI * 2));

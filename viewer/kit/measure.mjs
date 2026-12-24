@@ -2,9 +2,9 @@
 // The test browser has no graphics chip, so its fps is far below the real one. Judge draw calls, triangles and main thread instead.
 // node measure.mjs [race-24h.js] [phone] [shot.png] [startSecond]
 import { createRequire } from 'module'; import { pathToFileURL, fileURLToPath } from 'url'; import path from 'path';
-const { chromium } = createRequire('package.json')('playwright'), args = process.argv.slice(2), here = path.dirname(fileURLToPath(import.meta.url));
+const { chromium } = createRequire(process.env.PLAYWRIGHT ?? import.meta.url)('playwright'), args = process.argv.slice(2), here = path.dirname(fileURLToPath(import.meta.url));
 const race = args.find(a => a.endsWith('.js')), phone = args.includes('phone'), shot = args.find(a => a.endsWith('.png')), from = +(args.find(a => /^\d+$/.test(a)) ?? 1500);
-const b = await chromium.launch({ executablePath: 'chrome', args: ['--ignore-gpu-blocklist', '--use-angle=gl-egl', '--enable-gpu', '--enable-precise-memory-info', '--allow-file-access-from-files'] });
+const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--ignore-gpu-blocklist', '--use-angle=gl-egl', '--enable-gpu', '--enable-precise-memory-info', '--allow-file-access-from-files'] });
 const p = await b.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone }), errors = [];
 p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 await p.addInitScript(() => { const G = window.__gl = { calls: 0, tris: 0 }, P = WebGL2RenderingContext.prototype, tri = (m, n) => m === 4 ? n / 3 : m > 4 ? n - 2 : 0;
