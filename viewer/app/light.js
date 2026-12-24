@@ -15,7 +15,7 @@ vec3 flood(vec3 p){ if(uNight<.01) return vec3(0.); return uNight*vec3(1.,.90,.7
 vec3 sky(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uHor,uZen,1.-exp(-h*3.4)); float s=max(dot(d,uSunDir),0.); return c+uSun*(pow(s,6.)*.05*exp(-h*2.)+pow(s,60.)*.12+pow(s,900.)*.8); }
 // what a shiny surface sees: sky, and dark woods along the horizon
 vec3 around(vec3 r){ vec3 c=sky(vec3(r.x,abs(r.y),r.z)); float az=atan(r.z,r.x), edge=.075+.03*sin(az*9.)+.012*sin(az*41.); vec3 low=mix(vec3(.030,.045,.022),vec3(.09,.09,.095),smoothstep(0.,-.3,r.y))*(uAmb*1.3+uSun*.12); return mix(low,c,smoothstep(edge-.035,edge+.035,r.y)); }
-vec3 tone(vec3 x){ x*=uExp; x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return pow(clamp(x,0.,1.),vec3(1./2.2)); }
+vec3 tone(vec3 x){ x=min(max(x*uExp,vec3(0.)),vec3(60.)); x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return pow(clamp(x,0.,1.),vec3(1./2.2)); }
 vec3 mist(vec3 c,vec3 p){ vec3 v=p-cameraPosition; float d=length(v); vec3 f=uFog+uSun*pow(max(dot(v/d,uSunDir),0.),7.)*.10*(1.-uRain); return mix(c,f,1.-exp(-d*uDens)); }
 vec3 haze(vec3 c,vec3 p){ return tone(mist(c,p)); }
 vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
@@ -85,7 +85,7 @@ V.light = (hour, wet, rain, aerial) => {
   U.uSunDir.value.set(Math.cos(az), Math.max(.13, hgt * .95), .62).normalize();
   let zen = col([.0022, .0040, .0115], col([.075, .19, .50], [.085, .165, .36], gold), day), hor = col([.0095, .0150, .0330], col([.46, .60, .74], [.80, .60, .44], gold), day), sun = col([0, 0, 0], col([3.1, 2.9, 2.55], [4.9, 3.05, 1.55], gold), smooth(-.02, .13, hgt)), amb = col([.040, .052, .092], col([.50, .60, .76], [.40, .45, .56], gold), day);
   const over = [.30, .335, .375].map(v => mix(v * .045, v, day)); zen = col(zen, over.map(v => v * .72), grey * .96); hor = col(hor, over.map(v => v * 1.15), grey * .96); sun = sun.map(v => v * (1 - grey) ** 2); amb = col(amb, col([.045, .055, .080], [.42, .46, .52], day), grey);
-  U.uZen.value.fromArray(zen); U.uHor.value.fromArray(hor); U.uSun.value.fromArray(sun); U.uAmb.value.fromArray(amb); U.uFog.value.fromArray(col(hor, zen, .30)); U.uNight.value = 1 - smooth(-.04, .20, hgt); U.uDens.value = mix(.00020, .00135, grey * Math.min(1, .35 + rain / 9)) * mix(1, .08, aerial); U.uRain.value = grey; U.uWet.value.fromArray(wet); U.uExp.value = mix(1.7, 1, day) * mix(1, 1.18, grey) * mix(1, 1.25, aerial); V.day = day; V.lampsOn = Math.max(U.uNight.value, grey * .6);
+  U.uZen.value.fromArray(zen); U.uHor.value.fromArray(hor); U.uSun.value.fromArray(sun); U.uAmb.value.fromArray(amb); U.uFog.value.fromArray(col(hor, zen, .30)); U.uNight.value = 1 - smooth(-.04, .20, hgt); U.uDens.value = mix(mix(.00020, .00135, grey * Math.min(1, .35 + rain / 9)), mix(.000016, .000024, grey), aerial); /* mist lies low: from high above it must not hide the circuit */ U.uRain.value = grey; U.uWet.value.fromArray(wet); U.uExp.value = mix(1.7, 1, day) * mix(1, 1.18, grey) * mix(1, 1.25, aerial); V.day = day; V.lampsOn = Math.max(U.uNight.value, grey * .6);
 };
 
 /* ---------- shadow pictures ---------- */
