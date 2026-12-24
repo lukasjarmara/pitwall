@@ -1,6 +1,6 @@
 # Writing a strategy script
 
-A script is a JavaScript module that drives one car. It is written once and then races on its own.
+A script is a JavaScript module that drives one car. It is written once and then races on its own, on any track. `prepare` and `qualify` get the track; numbers in these rules that depend on it are for Spa (6.9 km, a GT3 lap of 2:18).
 
 ```js
 export const name = 'My strategist';
@@ -12,7 +12,7 @@ export function drive(s) { return { corner: 82, lift: 40, pit: null, say: 'Savin
 
 Anything left out keeps its last value. Numbers outside the range are clamped. If `drive` crashes, the car keeps its last controls; if `prepare` crashes, it starts with every setting at 50, medium tyres and a full tank. The same race with the same scripts always gives the same result.
 
-A script is one file without imports, `async` or `await` (the words may not appear at all, not even in a comment). It has no clock, files, network or `Math.random`, and sees other cars only through what `drive` gets. `drive` may take 250 ms and `prepare` 20 s; a script that runs longer is switched off and the car keeps its last controls.
+A script is one file without imports, `async` or `await` (the words may not appear at all, not even in a comment). It has no clock, files, network or `Math.random`, and sees other cars only through what `drive` gets. `drive` may take 250 ms and `prepare` 20 s, practice included, which takes longer on a long track; a script that runs longer is switched off and the car keeps its last controls.
 
 ## Development
 
@@ -53,7 +53,7 @@ A WEC weekend has qualifying before a six-hour race. Each class has the track to
 
 ## What you control at every corner
 
-`drive(s)` is called as the car leaves the corner before, 17 times a lap. All are 1–100 unless noted.
+`drive(s)` is called as the car leaves the corner before, so once for each corner of the track: 17 times a lap at Spa, 10 at Fuji. All are 1–100 unless noted.
 
 | Control | More of it means |
 |---|---|
@@ -67,7 +67,7 @@ A WEC weekend has qualifying before a six-hour race. Each class has the track to
 | `defend` | the chance of covering the inside when a car comes close, once per corner. It leaves only the outside to the other car, but you take the slower inside line yourself. Also gives way later |
 | `line` | which side to pass on: 1 the inside, 100 the outside, 50 whichever looks better |
 | `brakeBias` | can also be changed here at any time |
-| `pit` | `null`, or a stop at the end of this lap. Ask at `corner` 15 (Bus Stop) at the latest; at 16 the pit entry is already behind you and the stop comes a lap later: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, driver: 'silver', setup: { wing: 55 } }` |
+| `pit` | `null`, or a stop at the end of this lap. The pit entry is somewhere else on every track: the last chance to ask is when `lastPitCall` is true, at corner `track.pit.corner`. Asked later, the stop comes a lap later. On a track with no corner between the pit entry and the finish that last chance is at `corner` 0, called on the way to the finish, while `lap` is still the old one. A stop you ask for stays planned until the car stops or you return `pit: null`: `{ fuel: litres to add, tyre: 'soft', repair: true, pads: true, driver: 'silver', setup: { wing: 55 } }` |
 | `say` | one short line shown to viewers: why you are doing this |
 
 ## The car
@@ -81,12 +81,12 @@ Setup, 1–100, chosen in `prepare`. Seconds in the pits to change it later, or 
 | `brakeBias` | more braking on the front. The best value moves with fuel and wing | free, any time |
 | `balance` | more understeer, works the front tyres harder. Low works the rears | 6 s |
 | `stiffness` | steadier in fast corners, worse in slow ones and in the wet | 10 s |
-| `rideHeight` | less downforce, but too low hits the road at Eau Rouge and damages the floor. More wing, more fuel and softer springs all push the car down | fixed |
+| `rideHeight` | less downforce, but too low hits the road in dips and damages the floor, at Spa in Eau Rouge. More wing, more fuel and softer springs all push the car down | fixed |
 | `pressureFront`, `pressureRear` | cooler tyres. The best grip is at 1.8 bar hot, so it depends on the weather | free with new tyres |
 | `radiator` | cooler engine, more drag | 5 s |
 | `brakeDucts` | cooler brakes, more drag | 5 s |
 
-Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second (or a driver change if that takes longer), tyres 13 s, brake pads 35 s, and repairs by damage. Each is added to the last. The tank holds 110 litres and a lap takes about 4.
+Stops: 60 km/h pit lane, then 3 s plus fuel at 2.7 litres a second (or a driver change if that takes longer), tyres 13 s, brake pads 35 s, and repairs by damage. Each is added to the last. The tank holds 110 litres. A lap takes about 4 at Spa, and more or less with the length of the track.
 
 New tyres are not warmed: they come out of the pits at air temperature and need about two laps, more at night, with less grip and more slips until then. Tyres you keep stay warm. The race itself starts after a warm-up lap, with tyres at 65 °C.
 
@@ -137,7 +137,14 @@ The rows from drag down differ between the two classes too. `sim/day.js` has the
 
 ## What `prepare(b)` gets
 
-`track` (length and corners with name, direction, radius, straight before, entry and corner speed, passing), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `development`, `crew` (`null`, or each driver’s `name`, `slower`, `mistakes` and `minimum` in minutes), `session`, `qualifying` (`null`, or the `name` and `best` lap of every car in your class, in order), `memory` and `practice`.
+`track` (below), `class`, `classes` (typical lap of each class in seconds), `race` (`minutes` or `laps`, `startHour`, `cars`, `grid`), `limits` (`tank`), `forecast`, `air`, `trackTemp`, `wet`, `setup` (seconds per change, `null` if fixed), `development`, `crew` (`null`, or each driver’s `name`, `slower`, `mistakes` and `minimum` in minutes), `session`, `qualifying` (`null`, or the `name` and `best` lap of every car in your class, in order), `memory` and `practice`.
+
+### The track
+
+- `name`, `length` in metres.
+- `pit`: `corner`, the last one at which you can still ask for a stop, and in metres after the finish line `entry`, `box` and `exit`. The pit lane runs from `entry` over the finish line to `exit`, so its length, and what a stop costs before any work, differs between tracks.
+- `corners`: `name`, `direction`, `radius`, `straightBefore`, `entrySpeed`, `cornerSpeed`, `passing`, and `start`, `apex` and `end` in metres after the finish line.
+- `map`: the whole lap in steps of `step` metres: `curve` (1/radius, above 0 turns left), `slope` (0.05 climbs 5 m in 100), `bank` (degrees) and `dip` (vertical curvature, above 0 where the road presses the car down). These are the numbers the simulator drives on.
 
 ### Practice
 
@@ -151,7 +158,7 @@ It returns `laps` (times), `average`, `best`, `fuelPerLap`, `lapsLeft`, the stat
 
 ## What `drive(s)` gets
 
-- Race: `time`, `minutesLeft` or `lapsLeft` (the other is `null`), `lap`, `position`, `class`, `classPosition`, `safetyCar`, `corner`, `cornerName`
+- Race: `time`, `minutesLeft` or `lapsLeft` (the other is `null`), `lap`, `position`, `class`, `classPosition`, `safetyCar`, `corner`, `cornerName`, `lastPitCall`
 - Car: `speed`, `fuel`, `fuelPerLap`, `tyres` (`kind`, `laps`, `temp`, `wear`), `engineTemp`, `engineHealth`, `brakeTemp`, `pads`, `damage`, `floor`, `balance` (negative is understeer), `warnings`, `penalty`, `stops`, `setup`, `controls`, `lastLap`, `bestLap`, `pitPlanned`, `alongside` (`null`, or the car next to you: `name`, `class`, `line`, which is yours in the next corner, `inside` or `outside`, and `ahead`, how many car lengths you are in front)
 - Drivers: `driver` (who is in the car) and `crew` (`null`, or as in `prepare` plus `minutes` driven and `tired`, the hours at the wheel less the hours of rest)
 - `session`: `'race'` or `'qualifying'`

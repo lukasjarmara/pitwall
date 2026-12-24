@@ -23,6 +23,7 @@ export function loadTrack(t) {
     for (let j = a; j <= c.end; j++) after[j] = 1;
   });
   t.seg = seg; t.after = after; t.ready = true;
+  t.pitCorner = seg[t.pit.entry - 1];      // the last corner at which a script can still ask for a stop on this lap
   t.open = new Uint8Array(n); for (const c of t.corners) { c.entry = 200; c.speed = 120; c.passing = 0; }
   t.pointer = core.track_new(n, t.corners.length, ds, t.pit.entry, t.pit.box, t.pit.exit); share(t);
   // Speeds of a normal lap decide where passing is realistic: hard braking after a long run flat out.
@@ -142,7 +143,7 @@ export class Race {
       balance: tenth(c.balanceNow * 100), warnings: c.warnings, penalty: c.penalty, stops: c.stops, setup: c.setup, controls: c.ctl,
       wet: this.wet.map(x => +x.toFixed(2)), rain: [0, 1, 2].map(z => tenth(w.rainAt(h, z))), air: w.airAt(h), trackTemp: w.trackAt(h), dark: w.dark(h), forecast: this.forecast.map(copy),
       session: this.o.session ?? 'race', driver: c.driver, crew: c.crew ? this.crew(c) : null,
-      safetyCar: F[this.at + RACE.sc] !== 0, alongside: this.beside(c), ahead: copy(ahead), behind: copy(behind), classAhead: copy(classAhead), classBehind: copy(classBehind), rivals: others, pitPlanned: c.wish, memory: c.memory,
+      safetyCar: F[this.at + RACE.sc] !== 0, lastPitCall: c.seg === T.pitCorner, alongside: this.beside(c), ahead: copy(ahead), behind: copy(behind), classAhead: copy(classAhead), classBehind: copy(classBehind), rivals: others, pitPlanned: c.wish, memory: c.memory,
     };
   }
   crew(c) { const a = c.list('driven', 3), b = c.list('tired', 3); return c.crew.map((x, i) => ({ ...x, minutes: Math.floor(a[i] * 60), tired: +b[i].toFixed(2) })); }
@@ -232,7 +233,10 @@ export function where(T, s) {
   return j >= c.start && j <= c.end ? `${c.name}` : ((c.start - j + T.n) % T.n) * T.ds < 160 ? `into ${c.name}` : `after ${p.name}`;
 }
 const pitTimes = () => Object.fromEntries(Object.entries(SETUP).map(([k, v]) => [k, { secondsInPit: v.pit ?? null }]));
-export const publicTrack = T => ({ name: T.name, length: Math.round(T.n * T.ds), corners: T.corners.map(c => ({ name: c.name, direction: c.turn > 0 ? 'left' : 'right', radius: c.radius, straightBefore: c.approach, entrySpeed: c.entry, cornerSpeed: c.speed, passing: c.passing })) });
+// Prepared once for each track: every car of every race gets the same.
+const shown = new WeakMap(), rounded = (a, d) => Array.from(a, x => +x.toFixed(d));
+const mapOf = T => shown.get(T) ?? (shown.set(T, { step: T.ds, curve: rounded(T.k, 6), slope: rounded(T.grade, 4), bank: rounded(T.bank, 3), dip: rounded(T.kz, 6) }), shown.get(T));
+export const publicTrack = T => ({ name: T.name, length: Math.round(T.n * T.ds), pit: { corner: T.pitCorner, entry: Math.round(T.pit.entry * T.ds), box: Math.round(T.pit.box * T.ds), exit: Math.round(T.pit.exit * T.ds) }, corners: T.corners.map(c => ({ name: c.name, direction: c.turn > 0 ? 'left' : 'right', radius: c.radius, straightBefore: c.approach, entrySpeed: c.entry, cornerSpeed: c.speed, passing: c.passing, start: Math.round(c.start * T.ds), apex: Math.round(c.tight * T.ds), end: Math.round(c.end * T.ds) })), map: mapOf(T) });
 
 // Practice: laps alone on the real track, in the weather of the start. A script gets PRACTICE laps in all before each race.
 export const PRACTICE = 30;
