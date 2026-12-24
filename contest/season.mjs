@@ -17,5 +17,5 @@ ${line(['Track', 'races', ...['You', 'Opponent A', 'Opponent B'].flatMap(w => [`
 ${rows.map(line).join('\n')}
 ${line(['All', sum(1), ...[2, 5, 8].flatMap(i => [mean(i), mean(i + 1), sum(i + 2)])])}
 
-Each track has a folder here with the same kind of report: start with its \`REPORT.md\`, which explains the files. Opponent A is the same team everywhere, and so is B.
+Each track has a folder here with the same kind of report: start with its \`REPORT.md\`, which explains the files. Every lap is recorded for ${rows.filter(r => fs.existsSync(path.join(dir, r[0], 'pace.csv'))).map(r => r[0]).join(', ')}; the other tracks have the result of every race. Opponent A is the same team everywhere, and so is B.
 `);

@@ -1,6 +1,6 @@
 Improve your race strategy script for the next season. It has to beat two other AI models, who are improving theirs in the same way.
 
-`script.js` in this folder is the script you raced last season, and `report/` is everything your team has from that season: every race on all seven tracks, every lap of your cars, and what the timing screen showed of your two opponents. Start with `report/SEASON.md`. Find out where you lose games, to whom and why, before you change anything.
+`script.js` in this folder is the script you raced last season, and `report/` is everything your team has from that season: the result of every race on all seven tracks, and for some tracks every lap of your cars and what the timing screen showed of your two opponents. Start with `report/SEASON.md`. Find out where you lose games, to whom and why, before you change anything.
 
 The next season is on the same seven tracks, all in `tracks/`: `le-mans`, `fuji`, `monza`, `cota`, `barcelona`, `interlagos` and `spa`. Every race is a new weekend with new weather, a new real track that differs a little from the simulator, and new luck. Races from the report will not come back.
 

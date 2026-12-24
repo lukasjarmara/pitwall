@@ -1,6 +1,6 @@
 // Turns a race into a recording the pit walls and viewers can play. `record(race, options)` runs the race to its end and returns the file's text.
 // node feed/record.mjs <minutes> <seed> <rain> <out.js> [start hour] : the house drivers in one race.
-import fs from 'fs'; import { pathToFileURL } from 'url'; import { ZONES } from '../sim/weather.js';
+import fs from 'fs'; import { pathToFileURL } from 'url'; import { ZONES } from '../sim/weather.js'; import { smooth } from './smooth.mjs';
 const KIND = 'smhw', CTL = ['lift', 'brake', 'corner', 'exit', 'engine', 'limits', 'attack', 'defend'], f = (x, p = 0) => +x.toFixed(p);
 const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
 class Grow { constructor(Type) { this.a = new Type(1 << 16); this.n = 0; } push(...v) { if (this.n + v.length > this.a.length) { const b = new this.a.constructor(this.a.length * 2); b.set(this.a); this.a = b; } this.a.set(v, this.n); this.n += v.length; } text() { return b64(this.a.slice(0, this.n)); } }
@@ -25,11 +25,11 @@ export function record(r, { name, minutes, start, cars: tags }) {
       if (c.laps.length > done[i]) { const time = c.laps.at(-1), end = c.lapStart, s0 = end - time, s1 = cross[i][1] - s0, s2 = cross[i][2] - cross[i][1]; laps[i].push([f(end, 1), c.lap - 1, time, f(s1, 1), f(s2, 1), f(time - s1 - s2, 1), r.order.indexOf(c) + 1, KIND.indexOf(c.tyres.kind[0]), c.pit || c.stops > stops[i] ? 1 : 0]); }
     });
   }
-  const col = a => a.map(x => +(+x).toFixed(2)), P = T.pit;
+  const road = a => Array.from(smooth(a), x => +x.toFixed(3)), col = a => a.map(x => +(+x).toFixed(2)), P = T.pit;
   return 'window.PIT_RACE=' + JSON.stringify({
     name, minutes, startHour: start, length: +L.toFixed(1), result: r.result().map(x => ({ car: x.car, place: x.place, classPlace: x.classPlace, laps: x.laps, time: x.time && f(x.time, 1), status: x.status })),
     cars: r.cars.map((c, i) => ({ id: i, number: tags[i].number, name: c.name, code: tags[i].code, team: tags[i].team ?? null, class: c.cls, grid: i + 1 })),
-    track: { name: T.name, length: +L.toFixed(1), step: T.ds, x: col(T.x), y: col(T.y), left: [col(T.lx), col(T.ly)], right: [col(T.rx), col(T.ry)], height: col(T.z), bank: col(T.bank), credit: T.credit, sectors: SEC.slice(1), pit: { entry: Math.round(P.entry * T.ds), box: Math.round(P.box * T.ds), exit: Math.round(P.exit * T.ds) }, corners: T.corners.map(c => ({ name: c.name, at: Math.round(c.apex * T.ds), from: Math.round(c.start * T.ds), to: Math.round(c.end * T.ds), direction: c.turn > 0 ? 'left' : 'right', speed: c.speed, passing: c.passing })) },
+    track: { name: T.name, length: +L.toFixed(1), step: T.ds, x: road(T.x), y: road(T.y), left: [road(T.lx), road(T.ly)], right: [road(T.rx), road(T.ry)], height: road(T.z), bank: col(T.bank), credit: T.credit, sectors: SEC.slice(1), pit: { entry: Math.round(P.entry * T.ds), box: Math.round(P.box * T.ds), exit: Math.round(P.exit * T.ds) }, corners: T.corners.map(c => ({ name: c.name, at: Math.round(c.apex * T.ds), from: Math.round(c.start * T.ds), to: Math.round(c.end * T.ds), direction: c.turn > 0 ? 'left' : 'right', speed: c.speed, passing: c.passing })) },
     frames, d0, step: step.text(), pace: pace.text(), rows, slowStep, slow: slow.text(), world, laps, setups, forecasts,
     events: r.log.filter(e => e.type !== 'say' || e.text !== 'Managing the stint').map(e => [e.t, e.car, e.type, e.text, e.other ?? -1, e.lap ?? 0]),
   }) + ';';
