@@ -1,0 +1,757 @@
+{
+ "spa": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1541,
+    "won %": 58,
+    "sprint": 45,
+    "hour": 62,
+    "six": 63,
+    "weekend": 60,
+    "day": 60,
+    "hypercar": 59,
+    "gt3": 56,
+    "front": 59,
+    "middle": 55,
+    "back": 59,
+    "class wins %": 34,
+    "not finished": 10,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1614,
+    "won %": 72,
+    "sprint": 61,
+    "hour": 62,
+    "six": 73,
+    "weekend": 78,
+    "day": 86,
+    "hypercar": 72,
+    "gt3": 72,
+    "front": 73,
+    "middle": 71,
+    "back": 68,
+    "class wins %": 53,
+    "not finished": 4,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1346,
+    "won %": 20,
+    "sprint": 44,
+    "hour": 25,
+    "six": 15,
+    "weekend": 12,
+    "day": 4,
+    "hypercar": 19,
+    "gt3": 21,
+    "front": 18,
+    "middle": 24,
+    "back": 24,
+    "class wins %": 11,
+    "not finished": 1,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "fuji": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1486,
+    "won %": 48,
+    "sprint": 26,
+    "hour": 51,
+    "six": 55,
+    "weekend": 61,
+    "day": 44,
+    "hypercar": 46,
+    "gt3": 49,
+    "front": 48,
+    "middle": 37,
+    "back": 47,
+    "class wins %": 19,
+    "not finished": 3,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1688,
+    "won %": 84,
+    "sprint": 78,
+    "hour": 77,
+    "six": 83,
+    "weekend": 81,
+    "day": 100,
+    "hypercar": 87,
+    "gt3": 80,
+    "front": 86,
+    "middle": 87,
+    "back": 80,
+    "class wins %": 69,
+    "not finished": 1,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1326,
+    "won %": 19,
+    "sprint": 45,
+    "hour": 22,
+    "six": 13,
+    "weekend": 8,
+    "day": 6,
+    "hypercar": 16,
+    "gt3": 21,
+    "front": 15,
+    "middle": 25,
+    "back": 23,
+    "class wins %": 9,
+    "not finished": 0,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "cota": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1468,
+    "won %": 44,
+    "sprint": 39,
+    "hour": 54,
+    "six": 44,
+    "weekend": 38,
+    "day": 46,
+    "hypercar": 45,
+    "gt3": 44,
+    "front": 50,
+    "middle": 43,
+    "back": 44,
+    "class wins %": 18,
+    "not finished": 4,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1678,
+    "won %": 83,
+    "sprint": 68,
+    "hour": 74,
+    "six": 85,
+    "weekend": 89,
+    "day": 100,
+    "hypercar": 83,
+    "gt3": 84,
+    "front": 78,
+    "middle": 86,
+    "back": 82,
+    "class wins %": 66,
+    "not finished": 0,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1354,
+    "won %": 23,
+    "sprint": 43,
+    "hour": 23,
+    "six": 21,
+    "weekend": 23,
+    "day": 4,
+    "hypercar": 23,
+    "gt3": 23,
+    "front": 22,
+    "middle": 22,
+    "back": 24,
+    "class wins %": 9,
+    "not finished": 5,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "interlagos": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1485,
+    "won %": 47,
+    "sprint": 34,
+    "hour": 52,
+    "six": 53,
+    "weekend": 53,
+    "day": 43,
+    "hypercar": 43,
+    "gt3": 51,
+    "front": 48,
+    "middle": 44,
+    "back": 45,
+    "class wins %": 22,
+    "not finished": 2,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1650,
+    "won %": 79,
+    "sprint": 72,
+    "hour": 75,
+    "six": 78,
+    "weekend": 76,
+    "day": 94,
+    "hypercar": 84,
+    "gt3": 74,
+    "front": 77,
+    "middle": 79,
+    "back": 83,
+    "class wins %": 59,
+    "not finished": 3,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1365,
+    "won %": 24,
+    "sprint": 44,
+    "hour": 24,
+    "six": 19,
+    "weekend": 20,
+    "day": 13,
+    "hypercar": 23,
+    "gt3": 24,
+    "front": 25,
+    "middle": 27,
+    "back": 22,
+    "class wins %": 9,
+    "not finished": 2,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "le-mans": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1516,
+    "won %": 53,
+    "sprint": 36,
+    "hour": 55,
+    "six": 57,
+    "weekend": 62,
+    "day": 56,
+    "hypercar": 50,
+    "gt3": 56,
+    "front": 54,
+    "middle": 48,
+    "back": 51,
+    "class wins %": 33,
+    "not finished": 8,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1614,
+    "won %": 73,
+    "sprint": 66,
+    "hour": 67,
+    "six": 78,
+    "weekend": 70,
+    "day": 83,
+    "hypercar": 72,
+    "gt3": 74,
+    "front": 72,
+    "middle": 77,
+    "back": 71,
+    "class wins %": 56,
+    "not finished": 4,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1371,
+    "won %": 24,
+    "sprint": 48,
+    "hour": 28,
+    "six": 15,
+    "weekend": 18,
+    "day": 11,
+    "hypercar": 28,
+    "gt3": 20,
+    "front": 25,
+    "middle": 24,
+    "back": 28,
+    "class wins %": 12,
+    "not finished": 1,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "monza": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1572,
+    "won %": 64,
+    "sprint": 45,
+    "hour": 73,
+    "six": 67,
+    "weekend": 70,
+    "day": 64,
+    "hypercar": 63,
+    "gt3": 64,
+    "front": 67,
+    "middle": 57,
+    "back": 62,
+    "class wins %": 43,
+    "not finished": 10,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1598,
+    "won %": 69,
+    "sprint": 70,
+    "hour": 62,
+    "six": 68,
+    "weekend": 64,
+    "day": 79,
+    "hypercar": 70,
+    "gt3": 67,
+    "front": 66,
+    "middle": 74,
+    "back": 70,
+    "class wins %": 50,
+    "not finished": 2,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1330,
+    "won %": 17,
+    "sprint": 34,
+    "hour": 15,
+    "six": 15,
+    "weekend": 16,
+    "day": 7,
+    "hypercar": 16,
+    "gt3": 18,
+    "front": 17,
+    "middle": 19,
+    "back": 18,
+    "class wins %": 7,
+    "not finished": 1,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "barcelona": {
+  "races": 198,
+  "table": {
+   "opus": {
+    "rating": 1495,
+    "won %": 49,
+    "sprint": 45,
+    "hour": 54,
+    "six": 52,
+    "weekend": 51,
+    "day": 43,
+    "hypercar": 49,
+    "gt3": 49,
+    "front": 50,
+    "middle": 49,
+    "back": 47,
+    "class wins %": 24,
+    "not finished": 6,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 5,
+      "aero": 41,
+      "cooling": 9,
+      "tyres": 17,
+      "fuel": 28
+     },
+     "gt3": {
+      "engine": 10,
+      "aero": 33,
+      "cooling": 16,
+      "tyres": 22,
+      "fuel": 19
+     }
+    }
+   },
+   "astra": {
+    "rating": 1670,
+    "won %": 82,
+    "sprint": 69,
+    "hour": 75,
+    "six": 86,
+    "weekend": 81,
+    "day": 97,
+    "hypercar": 85,
+    "gt3": 78,
+    "front": 81,
+    "middle": 85,
+    "back": 79,
+    "class wins %": 60,
+    "not finished": 1,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "aero": 58,
+      "engine": 10,
+      "tyres": 4,
+      "cooling": 14,
+      "fuel": 14
+     },
+     "gt3": {
+      "aero": 48,
+      "engine": 6,
+      "tyres": 4,
+      "fuel": 10,
+      "cooling": 32
+     }
+    }
+   },
+   "neon": {
+    "rating": 1335,
+    "won %": 19,
+    "sprint": 36,
+    "hour": 22,
+    "six": 12,
+    "weekend": 17,
+    "day": 10,
+    "hypercar": 16,
+    "gt3": 23,
+    "front": 19,
+    "middle": 17,
+    "back": 24,
+    "class wins %": 6,
+    "not finished": 8,
+    "errors": 0,
+    "development": {
+     "hypercar": {
+      "engine": 20,
+      "aero": 29,
+      "cooling": 12,
+      "tyres": 21,
+      "fuel": 18,
+      "pits": 0
+     },
+     "gt3": {
+      "engine": 20,
+      "aero": 26,
+      "cooling": 14,
+      "tyres": 20,
+      "fuel": 20,
+      "pits": 0
+     }
+    }
+   }
+  }
+ },
+ "all tracks": {
+  "races": 1386,
+  "rating": {
+   "opus": 1510,
+   "astra": 1642,
+   "neon": 1348
+  },
+  "won %": {
+   "opus": 52,
+   "astra": 77,
+   "neon": 21
+  }
+ }
+}
