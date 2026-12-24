@@ -44,7 +44,7 @@ Tracks: Spa, Le Mans, COTA, Fuji, Interlagos, Barcelona (with its old last chica
 
 `contest/league.mjs` plays the whole season and rates the scripts; `--day <secret>` makes every race a weekend of its own. With `--report`, `contest/report.mjs` turns the result into what one team would know after the season. `contest/IMPROVE.md` is the brief for the second round. `contest/ANY-TRACK.md` is the brief for the third, on all tracks, of which the scripts’ authors see only four.
 
-Each round's scripts and results are in `contest/round-*/`. Rounds 3 and 4 are the first and second season. `contest/both-seasons/` has the league of all six scripts; `contest/merge.mjs` rates scripts over several tracks.
+Each round's scripts and results are in `contest/round-*/`. Rounds 3 and 4 are the first and second season. `contest/both-seasons/` has the league of all six scripts and tests of why Astra's wins (`WHY-ASTRA.md`); `contest/merge.mjs` rates scripts over several tracks.
 
 ## Viewer
 
