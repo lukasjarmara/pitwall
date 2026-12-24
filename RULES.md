@@ -144,7 +144,7 @@ The rows from drag down differ between the two classes too. `sim/day.js` has the
 - `name`, `length` in metres.
 - `pit`: `corner`, the last one at which you can still ask for a stop, and in metres after the finish line `entry`, `box` and `exit`. The pit lane runs from `entry` over the finish line to `exit`, so its length, and what a stop costs before any work, differs between tracks.
 - `corners`: `name`, `direction`, `radius`, `straightBefore`, `entrySpeed`, `cornerSpeed`, `passing`, and `start`, `apex` and `end` in metres after the finish line.
-- `map`: the whole lap in steps of `step` metres: `curve` (1/radius, above 0 turns left), `slope` (0.05 climbs 5 m in 100), `bank` (degrees) and `dip` (vertical curvature, above 0 where the road presses the car down). These are the numbers the simulator drives on.
+- `map`: the whole lap in steps of `step` metres: `curve` (1/radius, above 0 turns left), `slope` (0.05 climbs 5 m in 100), `bank` (degrees; below 0 leans into a left turn, above 0 into a right one) and `dip` (vertical curvature, above 0 where the road presses the car down). These are the numbers the simulator drives on.
 
 ### Practice
 
