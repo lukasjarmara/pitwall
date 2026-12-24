@@ -5,10 +5,15 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const app = $('#app'), view = $('#view'), canvas = $('#gl'), gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power', stencil: false }); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.info.autoReset = true; gl.debug.checkShaderErrors = params.has('check');
 const cam = new THREE.PerspectiveCamera(50, 1, .5, 16000); V.gl = gl; V.cam = cam; V.shadowSetup(gl, innerWidth < 761); V.size = { w: 1, h: 1, free: 1 };
 
-/* ---------- quality steps down when frames come late ---------- */
-const STEPS = [[1.5, 1], [1.2, .85], [1, .7], [.85, .5], [.7, .35]], fixed = params.has('q'); let level = fixed ? +params.get('q') : 0, late = [], calm = 0;
-let sized = ''; const resize = () => { const r = view.getBoundingClientRect(); V.portrait = r.width < 761 && innerWidth < 761; const w = Math.max(1, r.width), h = Math.max(1, r.height), left = V.portrait ? 0 : $('#order').getBoundingClientRect().right; V.size = { w, h, free: w - left }; const cap = w * h > 9e5 ? 1.25 : 1.5; const pr = Math.min(devicePixelRatio || 1, cap), size = [w, h, pr].join(); if (size !== sized) { sized = size; gl.setPixelRatio(pr); gl.setSize(w, h, false); } /* lower quality draws into a corner of the same canvas, which is then shown larger: nothing is allocated again, so the step itself is not felt */ const q = Math.min(1, STEPS[level][0] / pr); gl.setViewport(0, 0, w * q, h * q); gl.setScissor(0, 0, w * q, h * q); gl.setScissorTest(q < 1); canvas.style.width = w / q + 'px'; canvas.style.height = h / q + 'px'; cam.aspect = w / h; cam.setViewOffset(w, h, -left / 2, 0, w, h); cam.updateProjectionMatrix(); document.documentElement.style.setProperty('--nb', r.bottom - 8 + 'px'); $('#news').style.top = ''; dirty(); };
-const watch = ms => { if (fixed || document.hidden) return; if (ms > 400) return; late.push(ms); if (late.length < 12 || late.length < 50 && late.reduce((a, b) => a + b) < 1500) return; const m = late.sort((a, b) => a - b)[late.length >> 1]; late = []; if (m > 20.5 && level < STEPS.length - 1) { level = Math.min(STEPS.length - 1, level + (m > 60 ? 4 : m > 34 ? 2 : 1)); resize(); } };
+/* ---------- quality follows the device: down when frames come late, back up when there is room ---------- */
+// pixels drawn at most, share of trees, detail. Detail goes first; the picture itself only gets coarser on a very slow device
+const STEPS = [[2.7e6, 1, 2], [2.1e6, .85, 1], [1.6e6, .7, 1], [1.3e6, .5, 0], [.5e6, .3, 0]], fixed = params.has('q'); let level = fixed ? +params.get('q') : 1, late = [], calm = 0, best = 0, raised = -1e9, skip = 40;
+const ratio = (k, w, h) => Math.max(k === STEPS.length - 1 ? .6 : .8, Math.min(2, devicePixelRatio || 1, Math.sqrt(STEPS[k][0] / (w * h))));
+let sized = ''; const resize = () => { const r = view.getBoundingClientRect(); V.portrait = r.width < 761 && innerWidth < 761; const w = Math.max(1, r.width), h = Math.max(1, r.height), left = V.portrait ? 0 : $('#order').getBoundingClientRect().right; V.size = { w, h, free: w - left }; const pr = ratio(level, w, h), size = [w, h, pr].join(); if (size !== sized) { sized = size; gl.setPixelRatio(pr); gl.setSize(w, h, false); } U.uFine.value = STEPS[level][2]; cam.aspect = w / h; cam.setViewOffset(w, h, -left / 2, 0, w, h); cam.updateProjectionMatrix(); document.documentElement.style.setProperty('--nb', r.bottom - 8 + 'px'); $('#news').style.top = ''; dirty(); };
+const shift = k => { level = k; late = []; calm = 0; skip = 12; resize(); };
+const watch = ms => { if (fixed || document.hidden || ms > 2500) return; if (skip > 0 && ms < 120) { skip--; return; } late.push(ms); if (late.length < 5 || late.length < 50 && late.reduce((a, b) => a + b) < 1500) return; const m = late.sort((a, b) => a - b)[late.length >> 1]; late = [];
+  if (m > 20.5) { if (level < STEPS.length - 1) { if (performance.now() - raised < 15e3) best = level + 1; shift(Math.min(STEPS.length - 1, level + (m > 60 ? 3 : m > 34 ? 2 : 1))); } }
+  else if (++calm >= 5 && level > best) { raised = performance.now(); shift(level - 1); } };
 
 /* ---------- one frame ---------- */
 const focus = new THREE.Vector3();
@@ -88,7 +93,7 @@ const press = () => { speeds.forEach(b => b.setAttribute('aria-pressed', b.x ===
 const mode = m => { if (V.mode === 'tv' && m !== 'tv' && m !== 'follow') V.pick = V.tv.id; else if (V.mode === 'tv' && m === 'follow' && !picking) V.pick = picked ?? V.tv.id; picked = null; if (m === 'tv' && V.mode !== 'tv') V.resetTv(); V.mode = m; V.user = { yaw: 0, tilt: 0, zoom: 1 }; for (const c of cams) app.classList.toggle(c.k, c.k === m); press(); resize(); requestAnimationFrame(() => { document.documentElement.style.setProperty('--sh', $('#spots').offsetHeight + 'px'); }); if (S && ready) { cutTo(); hud(S, performance.now()); } wake(); };
 let picked = null, picking = false; const pick0 = pick; const cutTo = () => { snap = true; };
 rows.forEach((o, i) => { o.e.onclick = () => choose(i); }); const choose = id => { picked = id; if (V.mode === 'tv') { mode('follow'); } else { picked = null; pick0(id); } };
-const go = t => { F.seek(clamp(t, 0, F.duration)); snap = true; seen = -1; V.resetTv(); wake(); };
+const go = t => { skip = 20; late = []; F.seek(clamp(t, 0, F.duration)); snap = true; seen = -1; V.resetTv(); wake(); };
 const seek = $('#seek input'), hint = $('#hint'); let drag = false; seek.max = Math.floor(F.duration); seek.oninput = () => { drag = true; go(+seek.value); }; seek.onchange = () => { drag = false; };
 $('#seek').onpointermove = e => { const r = seek.getBoundingClientRect(), f = clamp((e.clientX - r.left - 3) / (r.width - 6), 0, 1); hint.style.left = f * 100 + '%'; hint.textContent = hms(f * F.duration); };
 // the timeline marks only what has already happened: safety cars, rain on the track and the shown car's stops
@@ -109,5 +114,5 @@ $('#credit').textContent = T.credit;
 V.go = go; V.setMode = mode; V.choose = choose; V.stats = () => ({ level, ...gl.info.render }); press(); button();
 // every shader is built while loading, so that no camera stutters the first time it is used
 const warm = () => { gl.setSize(8, 8, false); const was = []; V.scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); gl.render(V.scene, cam); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } };
-V.ready.then(() => { V.plant(gl, innerWidth < 761); warm(); resize(); const c = params.get('cam'); if (c) mode(c); ready = true; lastT = performance.now(); snap = true; paint(S, lastT); hud(S, lastT); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 600); if (!params.has('still')) F.play(); button(); });
+V.ready.then(() => { V.paintGround(gl, innerWidth < 761); V.plant(gl, innerWidth < 761); warm(); resize(); const c = params.get('cam'); if (c) mode(c); ready = true; lastT = performance.now(); snap = true; paint(S, lastT); hud(S, lastT); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 600); if (!params.has('still')) F.play(); button(); });
 })();

@@ -2,11 +2,11 @@
 (() => {
 const { T, L, G, TAU, clamp, mix, smooth, hash } = V, S = PIT_STRIP;
 const U = V.U = { uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uDens: { value: .0002 }, uNight: { value: 0 }, uWet: { value: new THREE.Vector3() }, uRain: { value: 0 }, uFar: { value: 0 }, uExp: { value: 1 },
-  uHP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uHD: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) }, uNoise: { value: null }, uPhoto: { value: null }, uStrip: { value: null }, uFlag: { value: 0 },
+  uHP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uHD: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) }, uNoise: { value: null }, uWide: { value: null }, uKind: { value: null }, uPaint: { value: null }, uMat: { value: null }, uFine: { value: 2 }, uFlag: { value: 0 },
   uSM: { value: new THREE.Matrix4() }, uShadow: { value: null }, uCM: { value: new THREE.Matrix4() }, uCars: { value: null } };
 V.common = `
 precision highp sampler2DShadow;
-uniform float uTime,uDens,uNight,uRain,uFar,uFlag,uExp; uniform vec3 uSunDir,uSun,uAmb,uZen,uHor,uFog,uWet; uniform vec4 uHP[4]; uniform vec3 uHD[4]; uniform sampler2D uNoise;
+uniform float uTime,uDens,uNight,uRain,uFar,uFlag,uExp,uFine; uniform vec3 uSunDir,uSun,uAmb,uZen,uHor,uFog,uWet; uniform vec4 uHP[4]; uniform vec3 uHD[4]; uniform sampler2D uNoise;
 float wetAt(float s){ if(s<0.) return (uWet.x+uWet.y+uWet.z)/300.; float t=s/${(L / 3).toFixed(2)}; return mix(mix(mix(uWet.z,uWet.x,smoothstep(-.06,.06,t)),uWet.y,smoothstep(.94,1.06,t)),uWet.z,smoothstep(1.94,2.06,t))*.01; }
 // headlights of the four cars closest to the camera
 vec3 lamps(vec3 p){ if(uNight+uRain<.05) return vec3(0.); vec3 c=vec3(0.); for(int i=0;i<4;i++){ if(uHP[i].w<.01) continue; vec3 v=p-uHP[i].xyz; float d=length(v)+.01, a=dot(v/d,uHD[i]); if(a<.7||d>170.) continue; c+=vec3(1.,.95,.86)*uHP[i].w*(pow(smoothstep(.70,1.,a),2.)+.7*smoothstep(.975,1.,a))*exp(-d*.026)*smoothstep(0.,3.5,d); } return c*1.5*max(uNight,uRain*.3); }
@@ -24,8 +24,14 @@ vec3 lit(vec3 n,float sun){ return uAmb*(.74+.26*n.y)+uSun*max(dot(n,uSunDir),0.
 // shadows: one picture of the whole place from the sun, and a sharp one around the car on screen
 V.shade = `
 uniform mat4 uSM,uCM; uniform highp sampler2DShadow uShadow,uCars;
-float shade(vec3 p){ if(uSun.r<.02||uFar>.5) return 1.; vec3 u=(uSM*vec4(p,1.)).xyz; float s=1.; if(all(greaterThan(u.xy,vec2(0.)))&&all(lessThan(u.xy,vec2(1.)))){ vec2 e=vec2(.8)/vec2(textureSize(uShadow,0)); u.z-=.0012; s=.5*(texture(uShadow,u+vec3(e.x*.6,e.y*.5,0.))+texture(uShadow,u-vec3(e.x*.6,e.y*.5,0.))); }
- u=(uCM*vec4(p,1.)).xyz; if(all(greaterThan(u.xy,vec2(0.)))&&all(lessThan(u.xy,vec2(1.)))){ u.z-=.0015; vec2 e=vec2(.8)/vec2(textureSize(uCars,0)); s=min(s,.5*(texture(uCars,u+vec3(e,0.))+texture(uCars,u-vec3(e,0.)))); } return s; }
+float pick(highp sampler2DShadow m,vec3 u,vec2 e){ return texture(m,u+vec3(e,0.)); }
+float shade(vec3 p){ if(uSun.r<.02||uFar>.5) return 1.; vec3 u=(uSM*vec4(p,1.)).xyz; float s=1.; if(all(greaterThan(u.xy,vec2(0.)))&&all(lessThan(u.xy,vec2(1.)))){ vec2 t=1./vec2(textureSize(uShadow,0)); u.z-=.0012;
+  // leaves have no straight edges, so the lookup wanders a little
+  if(uFine>.5){ u.xy+=(textureLod(uNoise,p.xz*.021+p.y*.013,0.).rg-.5)*t*4.5; s=.25*(pick(uShadow,u,t*vec2(1.2,.45))+pick(uShadow,u,t*vec2(-.45,1.2))+pick(uShadow,u,t*vec2(-1.2,-.45))+pick(uShadow,u,t*vec2(.45,-1.2))); }
+  else s=.5*(pick(uShadow,u,t*vec2(.6,.5))+pick(uShadow,u,t*vec2(-.6,-.5))); }
+ u=(uCM*vec4(p,1.)).xyz; if(all(greaterThan(u,vec3(0.)))&&all(lessThan(u,vec3(1.)))){ u.z-=.0015; vec2 t=1.7/vec2(textureSize(uCars,0));
+  // soft edge: sixteen texels blended through nine smooth lookups
+  float c=.25*pick(uCars,u,vec2(0.))+.125*(pick(uCars,u,vec2(t.x,0.))+pick(uCars,u,vec2(-t.x,0.))+pick(uCars,u,vec2(0.,t.y))+pick(uCars,u,vec2(0.,-t.y)))+.0625*(pick(uCars,u,t)+pick(uCars,u,-t)+pick(uCars,u,vec2(t.x,-t.y))+pick(uCars,u,vec2(-t.x,t.y))); s=min(s,c); } return s; }
 `;
 const mat = V.mat = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...o.uniforms }, vertexShader: V.common + vertexShader, fragmentShader: V.common + (o.shade ? V.shade : '') + fragmentShader, transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, side: o.side ?? THREE.FrontSide, blending: o.blending ?? THREE.NormalBlending, polygonOffset: !!o.offset, polygonOffsetFactor: o.offset ?? 0, polygonOffsetUnits: o.offset ?? 0, alphaToCoverage: !!o.cover });
 const scene = V.scene = new THREE.Scene();
@@ -37,23 +43,28 @@ V.geo = (pos, idx, extra = {}) => { const g = new THREE.BufferGeometry(); g.setA
   for (let c = 0; c < 4; c++) { const acc = new Float32Array(N * N); let sum = 0; for (const [f, a] of c < 2 ? [[8, 1], [16, .6], [32, .5], [64, .35], [128, .25], [256, .2]] : [[32, .6], [64, .8], [128, 1], [256, 1], [512, .8]]) { sum += a * a; const g = Float32Array.from({ length: f * f }, rnd); for (let y = 0; y < N; y++) { const v = y / N * f, j = v | 0, r = smooth(0, 1, v - j), j2 = (j + 1) % f; for (let x = 0; x < N; x++) { const u = x / N * f, i = u | 0, p = smooth(0, 1, u - i), i2 = (i + 1) % f, a0 = g[j * f + i], b0 = g[j2 * f + i], m = a0 + (g[j * f + i2] - a0) * p; acc[y * N + x] += a * (m + (b0 + (g[j2 * f + i2] - b0) * p - m) * r - .5); } } } const k = .72 / Math.sqrt(sum); for (let i = 0; i < N * N; i++) d[i * 4 + c] = clamp(acc[i] * k * 1.35 + .5, 0, 1) * 255; }
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.uNoise.value = t; }
 
-/* the two photos */
-const load = (src, u, flat) => { const img = new Image(), t = new THREE.Texture(img); t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = flat; t.generateMipmaps = true; u.value = t; const ok = new Promise(r => { img.onload = () => { t.needsUpdate = true; r(); }; }); img.src = src; return [img, ok]; };
-const [photo, a] = load(G.photo, U.uPhoto, 2), [strip, b] = load(S.photo, U.uStrip, 8); V.photo = photo; V.strip = strip; V.ready = Promise.all([a, b]);
+/* what lies where: grass, gravel, earth (the rest is tarmac), and the painted run-off. Three small maps; the surfaces themselves are drawn in ground.js */
+const load = (src, u, sharp) => { const img = new Image(), t = u && new THREE.Texture(img); if (u) { t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = sharp; t.generateMipmaps = true; u.value = t; } const ok = new Promise(r => { img.onload = () => { if (u) t.needsUpdate = true; r(); }; }); img.src = src; return [img, ok]; };
+const maps = [load(G.kind, U.uWide, 2), load(S.kind, U.uKind, 4), load(S.paint, U.uPaint, 4), load(G.woods)]; V.photo = maps[3][0]; V.ready = Promise.all(maps.map(m => m[1]));
 V.uvOf = (x, y) => [(x - G.x0) / ((V.nx - 1) * G.step), (y - G.y0) / ((V.ny - 1) * G.step)];
-// colour of the ground, from the sharp strip near the road and from the wide photo elsewhere; early-spring browns turn to summer grass
 V.surface = `
-uniform sampler2D uPhoto,uStrip;
-vec3 photoAt(vec2 uv){ return texture2D(uPhoto,uv).rgb; }
-vec3 stripAt(float s,float l,vec2 gx,vec2 gy){ float x=s/${S.cell.toFixed(3)}, r=floor(x/${S.use}.); vec2 z=vec2(${(1 / (S.cell * S.wide)).toFixed(9)},${(1 / (S.cell * S.tall)).toFixed(9)}); return textureGrad(uStrip,vec2((x-r*${S.use}.+${S.pad}.5)/${S.wide}.,1.-(r*${S.high}.+${S.pad}.+(${S.half.toFixed(1)}-l)/${S.cell.toFixed(3)})/${S.tall}.),gx*z,gy*z).rgb; }
-// returns the colour, and in w how much it is grass
-vec4 surface(vec3 t,vec2 p,float d){ float mx=max(t.r,max(t.g,t.b)), mn=min(t.r,min(t.g,t.b)), sat=(mx-mn)/(mx+.001), lum=dot(t,vec3(.3,.59,.11)); vec4 b=texture2D(uNoise,p*.013), a=vec4(.5), f=a; if(d<220.) a=textureLod(uNoise,p*.31,max(0.,log2(d*.05))); if(d<45.) f=textureLod(uNoise,p*1.7,max(0.,log2(d*.25))); float k=exp(-d*.022), kk=exp(-d*.09);
- float green=smoothstep(.012,.05,t.g-max(t.r,t.b))*(1.-smoothstep(.46,.6,lum)), earth=smoothstep(.02,.075,t.r-t.b)*(1.-smoothstep(.5,.64,lum))*(1.-smoothstep(.3,.42,sat)), dark=1.-smoothstep(.15,.29,lum); dark*=1.-uFar*.5;
- float grass=clamp(max(green,max(earth*.85,dark*.92)),0.,1.);
- vec3 c=lin(t); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,mix(.72,1.12,smoothstep(.12,.4,sat)))*vec3(1.03,1.,.95)*.86; 
- vec3 turf=mix(vec3(.040,.078,.018),vec3(.098,.142,.036),clamp(b.g*.7+a.r*.55*k+.1,0.,1.)); turf=mix(turf,vec3(.15,.145,.055),earth*.42*smoothstep(.35,.7,b.r)); turf*=.62+1.25*lum;
- c=mix(c,turf,grass*.86); float blade=mix(1.,.45+1.1*a.b,k*.8)*mix(1.,.5+f.a,kk); float grit=mix(1.,.80+.4*a.a,k)*mix(1.,.68+.64*f.b,kk*.8);
- return vec4(c*mix(grit,blade,grass),grass); }
+precision highp sampler2DArray;
+uniform sampler2D uWide,uKind,uPaint; uniform sampler2DArray uMat;
+vec2 stripUv(float s,float l){ float x=s/${S.cell.toFixed(3)}, r=floor(x/${S.use}.); return vec2((x-r*${S.use}.+${S.pad}.5)/${S.wide}.,1.-(r*${S.high}.+${S.pad}.+(${S.half.toFixed(1)}-l)/${S.cell.toFixed(3)})/${S.tall}.); }
+const vec2 PER=vec2(${(1 / (S.cell * S.wide)).toFixed(9)},${(1 / (S.cell * S.tall)).toFixed(9)});
+// tone, tint and slope of a material: once close up, and once larger and turned so that no pattern repeats
+vec4 stuff(float k,vec2 p,float size,vec2 gx,vec2 gy){ vec4 a=textureGrad(uMat,vec3(p/size,k),gx/size,gy/size); if(uFine<.5) return a; const mat2 R=mat2(.8,.6,-.6,.8); float b=size*3.7; vec4 c=textureGrad(uMat,vec3(R*p/b,k),R*gx/b,R*gy/b); return a*.62+c*.38; }
+struct Ground{ vec3 c; vec3 n; float grass; };
+// k: share of grass, gravel, earth. paint: red, yellow, green-blue. l: metres from the racing line (0 far away from the road), in: inside the barriers
+Ground ground(vec3 k,vec3 paint,vec2 p,float l,float in_,float d){ vec2 gx=dFdx(p),gy=dFdy(p); vec4 big=texture2D(uNoise,p*.0071), mid=texture2D(uNoise,p*.043), fin=texture2D(uNoise,p*.33);
+ // the border between two surfaces is ragged up close and stays sharp at any distance
+ vec3 rag=vec3(.42,.13,.42)*(fin.b-.5)+(mid.a-.5)*vec3(.16,.05,.16); float w=clamp(length(vec2(length(gx),length(gy)))*.9,.06,.5); vec3 q=smoothstep(.5-w,.5+w,k+rag*(1.-w)); q.z=max(q.z,(1.-in_)*(1.-q.x-q.y-q.z)*smoothstep(.40,.62,mid.g*.6+fin.a*.15+big.b*.3)*smoothstep(300.,420.,distance(p,vec2(170.,170.)))*.85); float tar=clamp(1.-q.x-q.y-q.z,0.,1.); q/=max(q.x+q.y+q.z+tar,.001); 
+ Ground g; g.c=vec3(0.); g.n=vec3(0.,1.,0.); g.grass=q.x+q.z; vec2 slope=vec2(0.);
+ if(q.x>.01){ vec4 m=stuff(0.,p,2.6,gx,gy); vec3 c=mix(vec3(.044,.088,.016),vec3(.120,.176,.040),clamp(m.g*.55+big.r*.5+mid.g*.35-.22,0.,1.)); c=mix(c,vec3(.170,.158,.062),smoothstep(.52,.80,big.g*.6+mid.r*.5)*.55); c*=.30+1.35*m.r; c*=1.+in_*.10*smoothstep(-.25,.25,sin(l*1.9)); g.c+=c*q.x; slope+=(m.ba-.5)*1.5*q.x; }
+ if(q.y>.01){ vec4 m=stuff(1.,p,1.9,gx,gy); vec3 c=mix(vec3(.46,.40,.32),vec3(.62,.585,.52),m.g); c*=(.34+.92*m.r)*(.86+.28*mid.b); float f=1.-smoothstep(.015,.06,fwidth(l)); c*=1.+.13*f*in_*sin(l*20.+mid.r*2.); g.c+=c*q.y; slope+=(m.ba-.5)*1.7*q.y; }
+ if(q.z>.01){ vec4 m=stuff(3.,p,3.4,gx,gy); vec3 c=mix(vec3(.082,.068,.040),vec3(.150,.150,.062),clamp(m.g*.8+big.b*.5-.2,0.,1.)); c=mix(c,vec3(.070,.100,.028),smoothstep(.42,.62,mid.g*.5+big.a*.5)*.75); c*=.35+1.3*m.r; g.c+=c*q.z; slope+=(m.ba-.5)*1.4*q.z; }
+ if(tar>.01){ vec4 m=stuff(2.,p,1.7,gx,gy); vec3 c=mix(vec3(.098,.103,.110),vec3(.150,.150,.148),clamp(big.r*.8+mid.b*.4-.1,0.,1.)); c=mix(vec3(.17,.17,.165),c,in_); vec3 z=smoothstep(.5-w,.5+w,paint+(fin.a-.5)*.04); float wear=.72+.28*smoothstep(.25,.5,m.r+mid.a*.3); c=mix(c,vec3(.50,.045,.035),z.x*wear); c=mix(c,vec3(.68,.56,.26),z.y*wear); c=mix(c,vec3(.06,.42,.31),z.z*wear); c*=.55+.9*m.r; g.c+=c*tar; slope+=(m.ba-.5)*.7*tar; }
+ g.n=normalize(vec3(slope.x,1.,slope.y)); return g; }
 `;
 
 /* sky and rain */
@@ -81,7 +92,7 @@ V.light = (hour, wet, rain, aerial) => {
 const casters = V.casters = new THREE.Scene(), carCasters = V.carCasters = new THREE.Scene(), HALF = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), was = new THREE.Vector3();
 const target = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true, stencilBuffer: false }), d = t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false; return t; };
 let whole = null, close = null, share = -1; const c = [new THREE.Vector3(), new THREE.Vector3()], v = new THREE.Vector3(), BOX = [[-620, -30, -330], [1130, 140, 2330]];
-V.shadowSetup = (gl, small) => { whole = target(small ? 2048 : 4096, small ? 1024 : 2048); close = target(small ? 512 : 1024, small ? 512 : 1024); U.uShadow.value = whole.depthTexture; U.uCars.value = close.depthTexture; for (const t of [whole, close]) { gl.setRenderTarget(t); gl.clear(); } gl.setRenderTarget(null); };
+V.shadowSetup = (gl, small) => { whole = target(small ? 2048 : 4096, small ? 1024 : 2048); close = target(1024, 1024); U.uShadow.value = whole.depthTexture; U.uCars.value = close.depthTexture; for (const t of [whole, close]) { gl.setRenderTarget(t); gl.clear(); } gl.setRenderTarget(null); };
 const shoot = (gl, t, scene, m) => { eye.updateProjectionMatrix(); eye.updateMatrixWorld(); gl.setRenderTarget(t); gl.clear(); gl.render(scene, eye); gl.setRenderTarget(null); m.multiplyMatrices(HALF, eye.projectionMatrix).multiply(eye.matrixWorldInverse); };
 const face = (at, d) => { eye.position.copy(at).addScaledVector(d, 1500); eye.up.set(0, 1, 0); eye.lookAt(at); eye.updateMatrixWorld(); };
 V.shadows = (gl, focus, trees) => { const d = U.uSunDir.value; if (U.uSun.value.r < .02) return;

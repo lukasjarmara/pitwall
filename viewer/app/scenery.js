@@ -9,8 +9,8 @@ const { T, L, G, TAU, U, n, at, lin, X, Y, H, B, dL, dR, tx, ty, K, hts, sOf, eO
 const shine = `vec3 wetten(vec3 c,vec3 p,vec3 n,float wet,float puddle,vec3 lamp){ vec3 v=normalize(p-cameraPosition), r=reflect(v,n); float f=.03+.97*pow(1.-max(dot(-v,n),0.),5.); return mix(c*(1.-.45*wet),around(r)+lamp*.10,clamp(f*wet*mix(.30,1.,puddle),0.,.92)); }`;
 const land = `vec3 land(vec2 p){ float a=texture2D(uNoise,p*.0005).r,b=texture2D(uNoise,p*.0031).g,c=texture2D(uNoise,p*.021).b; return mix(vec3(.026,.044,.018),vec3(.052,.076,.026),smoothstep(.44,.66,a*.7+b*.3))*(.55+.5*b+.4*c); }`;
 const groundF = `varying vec3 vP,vN,vL; varying vec2 vUv; varying float vW; ${land}
-void main(){ vec3 t=photoAt(vUv); float d=distance(vP,cameraPosition); vec4 s=surface(t,vP.xz,d); vec3 c=s.rgb; vec2 e=min(vUv,1.-vUv)*vec2(2280.,3072.); c=mix(land(vP.xz),c,smoothstep(10.,190.,min(e.x,e.y)+(texture2D(uNoise,vP.xz*.02).b-.5)*160.));
- c*=1.-.32*vW; float sh=shade(vP); gl_FragColor=vec4(haze(c*(lit(normalize(vN),sh)+vL),vP),1.); }`;
+void main(){ float d=distance(vP,cameraPosition); Ground s=ground(texture2D(uWide,vUv).rgb,vec3(0.),vP.xz,0.,0.,d); vec3 c=s.c; vec2 e=min(vUv,1.-vUv)*vec2(2280.,3072.); c=mix(land(vP.xz),c,smoothstep(10.,190.,min(e.x,e.y)+(texture2D(uNoise,vP.xz*.02).b-.5)*160.));
+ c*=1.-.32*vW; float sh=shade(vP); gl_FragColor=vec4(haze(c*(lit(normalize(vN+s.n-vec3(0.,1.,0.)),sh)+vL),vP),1.); }`;
 const gm = mat(`attribute float aS; varying vec3 vP,vN,vL; varying vec2 vUv; varying float vW; void main(){ vP=position; vUv=uv; vN=normal; vW=wetAt(aS); vL=flood(position); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, V.surface + groundF, { shade: true });
 // the coarse ground stays out of sight under the finer roadside
 const spot = {}, sink = (x, y) => { V.near(x, y, spot); if (spot.i < 0) return 0; const W = (spot.l > 0 ? wideL : wideR)[spot.i]; return spot.edge < W - 14 ? 2.5 : spot.edge < W - 1 ? .5 : 0; };
@@ -28,20 +28,25 @@ for (let cj = 0; cj < ny - 1; cj += 64) for (let ci = 0; ci < nx - 1; ci += 64) 
   const g = geo(p, idx); g.computeVertexNormals(); add(g, mat(`varying vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, `varying vec3 vP,vN; ${land} void main(){ gl_FragColor=vec4(haze(land(vP.xz)*lit(normalize(vN),1.),vP),1.); }`, { side: 2 }), { free: true, name: 'horizon', order: 1 }); }
 
 /* the first 41 metres beside the road, from the sharp strip */
-const vergeM = mat(`attribute vec2 aT; attribute float aE; varying vec3 vP,vN,vL; varying vec2 vT,vUv; varying float vW,vE; void main(){ vP=position; vT=aT; vUv=uv; vN=normal; vE=aE; vW=wetAt(mod(aT.x,${L.toFixed(1)})); vL=flood(position); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, V.surface + shine + `
-varying vec3 vP,vN,vL; varying vec2 vT,vUv; varying float vW,vE; void main(){ float d=distance(vP,cameraPosition); vec2 gx=dFdx(vT),gy=dFdy(vT); vec3 t=stripAt(vT.x,vT.y,gx,gy); float o=smoothstep(35.,40.5,abs(vT.y)); t=mix(t,photoAt(vUv),o); vec4 s=surface(t,vP.xz,d); vec3 n=normalize(vN), a=texture2D(uNoise,vP.xz*.9).rgb-.5; float near=exp(-d*.05); n=normalize(n+vec3(a.r,0.,a.b)*near*mix(.25,.9,s.w)); float sh=shade(vP); vec3 lp=lamps(vP);
- vec3 c=s.rgb*(lit(n,sh)+vL+lp); if(vW>.02) c=wetten(c,vP,normalize(vN+vec3(a.r,0.,a.b)*.05),vW*(1.-s.w)*.8,.3,vL); c*=1.-.25*vW*s.w; gl_FragColor=vec4(haze(c,vP),1.); }`, { shade: true });
+const vergeM = mat(`attribute vec2 aT,aE; varying vec3 vP,vN,vL; varying vec2 vT,vUv; varying float vW,vE,vB; void main(){ vP=position; vT=aT; vUv=uv; vN=normal; vE=aE.x; vB=aE.y; vW=wetAt(mod(aT.x,${L.toFixed(1)})); vL=flood(position); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, V.surface + shine + `
+varying vec3 vP,vN,vL; varying vec2 vT,vUv; varying float vW,vE,vB; void main(){ float d=distance(vP,cameraPosition); vec2 gx=dFdx(vT)*PER,gy=dFdy(vT)*PER,uv=stripUv(vT.x,vT.y); vec3 k=textureGrad(uKind,uv,gx,gy).rgb, z=textureGrad(uPaint,uv,gx,gy).rgb; k=mix(k,texture2D(uWide,vUv).rgb,smoothstep(33.,40.5,abs(vT.y)));
+ float in_=smoothstep(.6,-.6,vE-vB); Ground s=ground(k,z,vP.xz,vT.y,in_,d); vec3 n=normalize(normalize(vN)+s.n-vec3(0.,1.,0.)); float sh=shade(vP); vec3 lp=lamps(vP);
+ // grime where the grass or gravel meets the kerb
+ s.c*=mix(1.,.80+.20*smoothstep(.0,.9,vE),in_);
+ vec3 c=s.c*(lit(n,sh)+vL+lp); if(vW>.02) c=wetten(c,vP,normalize(vN+(s.n-vec3(0.,1.,0.))*.12),vW*(1.-s.grass)*.8,.3,vL); c*=1.-.25*vW*s.grass; gl_FragColor=vec4(haze(c,vP),1.); }`, { shade: true });
 const roadM = mat(`attribute vec4 aR; attribute vec3 aT; varying vec4 vR; varying vec3 vP,vL,vT; varying vec2 vUv; varying float vW; void main(){ vR=aR; vP=position; vT=aT; vUv=uv; vW=wetAt(aR.w); vL=flood(position); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, V.surface + shine + `
 varying vec4 vR; varying vec3 vP,vL,vT; varying vec2 vUv; varying float vW;
-void main(){ float d=distance(vP,cameraPosition), k=exp(-d*.03), kk=exp(-d*.12); vec2 gx=dFdx(vT.xy),gy=dFdy(vT.xy); vec3 t=photoAt(vUv); if(vT.z<.5) t=stripAt(vT.x,vT.y,gx,gy);
- float g=dot(lin(min(t,vec3(.70))),vec3(.3,.59,.11)); vec3 c=mix(vec3(g),lin(t),.22)*vec3(1.02,1.,.97)*.62; c=min(c,vec3(.24)); vec4 a=texture2D(uNoise,vP.xz*.55), f=vec4(.5), b=texture2D(uNoise,vP.xz*.019); if(d<45.) f=textureLod(uNoise,vP.xz*3.1,max(0.,log2(d*.35))); c*=mix(1.,.70+.6*a.b,k)*mix(1.,.55+.9*f.a,kk)*(.86+.28*b.g);
+void main(){ float d=distance(vP,cameraPosition), k=exp(-d*.03), kk=exp(-d*.12); vec2 gx=dFdx(vP.xz),gy=dFdy(vP.xz); vec4 a=texture2D(uNoise,vP.xz*.55), b=texture2D(uNoise,vP.xz*.019), f=stuff(2.,vP.xz,1.7,gx,gy);
+ vec3 c=mix(vec3(.112,.115,.120),vec3(.150,.150,.150),b.g); if(vT.z<.5){ // laid in lengths, half the road at a time, with a seam between
+  float side=step(0.,vT.y), n0=floor(vT.x/173.+side*.37); c*=.88+.24*fract(sin(n0*91.7+side*17.3)*4375.5); float seam=abs(vT.y+.4); c*=1.-.28*smoothstep(.05+fwidth(vT.y),.02,seam)*k; vec2 cut=vec2(floor(vT.x/31.),side); float h=fract(sin(dot(cut,vec2(127.1,311.7)))*43758.5), at_=fract(vT.x/31.)*31.; if(h>.86) c*=mix(1.,.80,smoothstep(2.,2.1,at_)*smoothstep(9.+h*8.,8.9+h*8.,at_)*smoothstep(.7,.8,abs(vT.y))*smoothstep(4.,3.9,abs(vT.y))); }
+ c*=.52+.95*f.r; c*=.90+.20*a.b;
  float px=max(fwidth(vR.x),.001);
  if(vT.z<.5){ float along=texture2D(uNoise,vec2(vT.x*.004,vT.y*.33)).b; c*=1.-(.34*exp(-vR.z*vR.z*.30)+.16*exp(-pow(abs(vR.z)-1.,2.)*9.))*(.55+.9*along)*(1.-vW*.6); 
   float s=vR.w; s=s>3462.?s-${L.toFixed(1)}:s; if(abs(s)<.9&&min(vR.x,vR.y)>.4){ vec2 q=floor(vec2(vR.x*1.6,s*1.6)); c=mix(vec3(.012),vec3(.72),mod(q.x+q.y,2.)); } }
  float e=min(vR.x,vR.y),w=max(.10,px*.55); c=mix(c,vec3(.62,.62,.59)*(.72+.4*a.b),smoothstep(w+px,w,abs(e-.22))*mix(1.,.55,smoothstep(300.,1500.,d)));
- float sh=shade(vP); vec3 v=normalize(vP-cameraPosition), lp=lamps(vP); vec3 n=normalize(vec3((f.a-.5)*.30*kk+(a.b-.5)*.10*k,1.,(f.b-.5)*.30*kk+(a.a-.5)*.10*k)); vec3 l=lit(n,sh)+vL+lp; vec3 o=c*l;
- float gl=pow(max(dot(reflect(v,n),uSunDir),0.),26.)*pow(1.-max(-v.y,0.),3.); o+=uSun*gl*.16*sh*(1.-vW);
- if(vW>.02){ float low=smoothstep(.62-.30*vW,.80-.28*vW,b.r*.55+a.r*.25+.2*texture2D(uNoise,vec2(vT.x*.006,vT.y*.05)).g+.12*vW); vec3 nn=normalize(vec3((a.b-.5)*.05+(f.a-.5)*.05*kk,1.,(a.a-.5)*.05+(f.b-.5)*.05*kk)); o=wetten(o,vP,nn,vW,low,vL+lp); }
+ float sh=shade(vP); vec3 v=normalize(vP-cameraPosition), lp=lamps(vP); vec3 n=normalize(vec3((f.b-.5)*.45+(a.b-.5)*.05*k,1.,(f.a-.5)*.45+(a.a-.5)*.05*k)); vec3 l=lit(n,sh)+vL+lp; vec3 o=c*l;
+ float gl=pow(max(dot(reflect(v,normalize(vec3(n.x*.25,1.,n.z*.25))),uSunDir),0.),26.)*pow(1.-max(-v.y,0.),3.); o+=uSun*gl*.16*sh*(1.-vW);
+ if(vW>.02){ float low=smoothstep(.62-.30*vW,.80-.28*vW,b.r*.55+a.r*.25+.2*texture2D(uNoise,vec2(vT.x*.006,vT.y*.05)).g+.12*vW); vec3 nn=normalize(vec3((a.b-.5)*.05+(f.b-.5)*.10*kk,1.,(a.a-.5)*.05+(f.a-.5)*.10*kk)); o=wetten(o,vP,nn,vW,low,vL+lp); }
  gl_FragColor=vec4(haze(o,vP),1.); }`, { offset: -1, shade: true });
 const kerbM = mat(`attribute vec2 aK; varying vec2 vK; varying vec3 vP,vL; varying float vW; void main(){ vK=aK; vP=position; vW=wetAt(mod(aK.x,${L.toFixed(1)})); vL=flood(position); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, shine + `
 varying vec2 vK; varying vec3 vP,vL; varying float vW; void main(){ float d=distance(vP,cameraPosition),w=fwidth(vK.x/4.4)+.004,t=fract(vK.x/4.4); float m=smoothstep(.5-w,.5+w,t)*smoothstep(1.,1.-w,t); m=mix(m,.5,smoothstep(.3,.8,w)); vec4 a=texture2D(uNoise,vP.xz*.35),f=texture2D(uNoise,vP.xz*2.3); vec3 c=mix(vec3(.50,.030,.026),vec3(.66,.62,.50),m); c=mix(c,vec3(.075),smoothstep(.50,.72,a.b*.6+a.r*.4+.10*(1.-vK.y))*.55); c*=.72+.5*f.a;
@@ -61,9 +66,9 @@ const CH = 8, wallP = [], wallA = [], wallI = [], fenP = [], fenA = [], fenI = [
 for (let c = 0; c < CH; c++) {
   const a = Math.round(c * n / CH), b = Math.round((c + 1) * n / CH), P = [], Q = [], S = [], Ed = [], I = [], RP = [], RA = [], RT = [], RU = [], RI = [], o = {}, M = 8;
   for (const side of [1, -1]) { const wide = side > 0 ? wideL : wideR, base = P.length / 3;
-    for (let i = a; i <= b; i++) { const k = at(i), W = wide[k], e = side > 0 ? dL[k] : dR[k]; for (let j = 0; j < M; j++) { const w = j ? Math.min(W, [0, .02, 1.3, 4, 9, 17, 27, 99][j]) : -.6, x = X[k] - ty[k] * side * (e + w), y = Y[k] + tx[k] * side * (e + w); const h = !j ? H[k] + B[k] * side * (e + w) - BASE - .05 : vergeH(x, y, i, side, w, W); P.push(x, h, -y); Q.push(...uvOf(x, y)); S.push(i * L / n, side * (e + w)); Ed.push(Math.max(0, w)); } }
+    for (let i = a; i <= b; i++) { const k = at(i), W = wide[k], e = side > 0 ? dL[k] : dR[k]; for (let j = 0; j < M; j++) { const w = j ? Math.min(W, [0, .02, 1.3, 4, 9, 17, 27, 99][j]) : -.6, x = X[k] - ty[k] * side * (e + w), y = Y[k] + tx[k] * side * (e + w); const h = !j ? H[k] + B[k] * side * (e + w) - BASE - .05 : vergeH(x, y, i, side, w, W); P.push(x, h, -y); Q.push(...uvOf(x, y)); S.push(i * L / n, side * (e + w)); Ed.push(Math.max(0, w), barrier(k * L / n, side)); } }
     for (let i = 0; i < b - a; i++) for (let k = 0; k < M - 1; k++) { const v = base + i * M + k, w = v + M; side > 0 ? I.push(v, w, v + 1, v + 1, w, w + 1) : I.push(v, v + 1, w, v + 1, w + 1, w); } }
-  const g = geo(P, I, { uv: [Q, 2], aT: [S, 2], aE: [Ed, 1] }); g.computeVertexNormals(); add(g, vergeM, { name: 'verge' });
+  const g = geo(P, I, { uv: [Q, 2], aT: [S, 2], aE: [Ed, 2] }); g.computeVertexNormals(); add(g, vergeM, { name: 'verge' });
   for (let i = a * 2; i <= b * 2; i++) { const s = i / 2 * L / n, l = V.edgeL(s), r = V.edgeR(s); for (const x of [l, 0, -r]) { V.road(s, x, o); RP.push(o.x, o.h, -o.y); RA.push(l - x, x + r, Math.abs(x), i / 2 >= n ? L : s); RT.push(s, x, 0); RU.push(...uvOf(o.x, o.y)); } }
   for (let i = 0; i < (b - a) * 2; i++) for (let k = 0; k < 2; k++) { const v = i * 3 + k, w = v + 3; RI.push(v, v + 1, w, v + 1, w + 1, w); }
   add(geo(RP, RI, { aR: [RA, 4], aT: [RT, 3], uv: [RU, 2] }), roadM, { name: 'road' });

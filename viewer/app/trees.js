@@ -1,8 +1,8 @@
 // The forest. Two spruces and two leafy trees are built in full detail once, photographed from four heights, and every tree in the place is one of those pictures, lit where it stands.
 (() => {
 const { L, G, U, clamp, mix, hash, mat, add, geo, ground, near, nearLane, nx, ny } = V, q = {}, ROWS = [0, 25, 50, 80], R = .56; // R: half a picture, in tree heights
-const canopy = new Float32Array(nx * ny), chunks = [];
-V.canopy = (x, y) => { const i = Math.round((x - G.x0) / G.step), j = Math.round((y - G.y0) / G.step); return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : canopy[j * nx + i]; };
+const chunks = [];
+
 V.ground = ground;
 
 /* one tree, a metre tall, out of small leaves: position, normal, colour (already darkened inside the crown) */
@@ -26,7 +26,7 @@ V.plant = (gl, small) => {
   const put = (gx, gy, stepM, far) => { const x = gx + (hash(++id) - .5) * stepM * .9, y = gy + (hash(id + 5e4) - .5) * stepM * .9, u = (x - G.x0) / W, v = (y - G.y0) / HH; if (u <= .005 || v <= .005 || u >= .995 || v >= .995) return; const o = near(x, y, q), e = o.i < 0 ? 999 : o.edge; if (far ? e < 110 : e >= 110) return; if (e < 11 || o.i >= 0 && e < V.barrier(o.s, o.l > 0 ? 1 : -1) + 5.5) return; if (x > -30 && x < 300 && y > -440 && y < 60 && nearLane(x, y) < 26) return; if (V.solid(x, y, 4.5)) return;
     let r = 0, gg = 0, b = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) { const k = (clamp((1 - v) * ch + j | 0, 0, ch - 1) * cw + clamp(u * cw + i | 0, 0, cw - 1)) * 4; r += px[k]; gg += px[k + 1]; b += px[k + 2]; } r /= 5; gg /= 5; b /= 5; const lum = (r + gg + b) / 3, warm = r - b; let kind; if (lum < 66) kind = 0; else if (lum < 112 && warm > 4 && gg - r < 9) kind = 1; else return; if (kind === 1 && hash(id + 9e4) < .28) return;
     const z = hash(id + 3e4), h = (kind ? 9 + z * 6 : 13 + z * 9) * (far ? 1.15 : 1), one = hash(id + 2e4), broad = (kind ? .95 + .35 * one : .95 + .3 * one) * (far ? 1.45 : 1);
-    sets[Math.min(CY - 1, v * CY | 0) * CX + Math.min(CX - 1, u * CX | 0)].push([x, ground(x, y) - .35, -y, h, broad * (hash(id + 6e4) < .5 ? -1 : 1), kind * 2 + (one < .5 ? 0 : 1), hash(id + 7e4), o.i < 0 ? -1 : o.s]); const ci = Math.round((x - G.x0) / G.step), cj = Math.round((y - G.y0) / G.step); canopy[cj * nx + ci] = Math.max(canopy[cj * nx + ci], h); };
+    sets[Math.min(CY - 1, v * CY | 0) * CX + Math.min(CX - 1, u * CX | 0)].push([x, ground(x, y) - .35, -y, h, broad * (hash(id + 6e4) < .5 ? -1 : 1), kind * 2 + (one < .5 ? 0 : 1), hash(id + 7e4), o.i < 0 ? -1 : o.s]); };
   for (let y = G.y0; y < G.y0 + HH; y += 6.6) for (let x = G.x0; x < G.x0 + W; x += 6.6) put(x, y, 6.6, false);
   for (let y = G.y0; y < G.y0 + HH; y += 15) for (let x = G.x0; x < G.x0 + W; x += 15) put(x, y, 15, true);
   const [tc, tn] = snap(gl, small ? 256 : 512), un = { uTree: { value: tc }, uTreeN: { value: tn } };
