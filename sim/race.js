@@ -143,7 +143,7 @@ export class Race {
       balance: tenth(c.balanceNow * 100), warnings: c.warnings, penalty: c.penalty, stops: c.stops, setup: c.setup, controls: c.ctl,
       wet: this.wet.map(x => +x.toFixed(2)), rain: [0, 1, 2].map(z => tenth(w.rainAt(h, z))), air: w.airAt(h), trackTemp: w.trackAt(h), dark: w.dark(h), forecast: this.forecast.map(copy),
       session: this.o.session ?? 'race', driver: c.driver, crew: c.crew ? this.crew(c) : null,
-      safetyCar: F[this.at + RACE.sc] !== 0, lastPitCall: c.seg === T.pitCorner, alongside: this.beside(c), ahead: copy(ahead), behind: copy(behind), classAhead: copy(classAhead), classBehind: copy(classBehind), rivals: others, pitPlanned: c.wish, memory: c.memory,
+      safetyCar: F[this.at + RACE.sc] !== 0, lastPitCall: c.seg === T.pitCorner && mine % this.L > this.L / 2, alongside: this.beside(c), ahead: copy(ahead), behind: copy(behind), classAhead: copy(classAhead), classBehind: copy(classBehind), rivals: others, pitPlanned: c.wish, memory: c.memory,
     };
   }
   crew(c) { const a = c.list('driven', 3), b = c.list('tired', 3); return c.crew.map((x, i) => ({ ...x, minutes: Math.floor(a[i] * 60), tired: +b[i].toFixed(2) })); }
