@@ -18,7 +18,7 @@ const watch = ms => { if (fixed || document.hidden || ms > 2500) return; if (ski
 /* ---------- one frame ---------- */
 const focus = new THREE.Vector3();
 let S = null, lastT = 0, snap = true, ready = false, light = {}, moved = 0, need = 0; V.now = 0; const dirty = () => { need = performance.now() + 60; };
-const cond = { rain: 0, on: false };
+const cond = { rain: 0, on: false }; let cutFrom = 0;
 const paint = (s, now) => {
   const dt = Math.min(.1, (now - lastT) / 1000), playing = F.playing, playback = F.speed; lastT = now; if (playing || snap) V.now += dt; const jump = snap; snap = false;
   V.place(s); const w = s.weather, a = V.aim(s, cam, playing ? dt : 0, playback, jump), far = a.kind === 'circuit' || a.kind === 'air' && a.dist > 900;
@@ -28,6 +28,7 @@ const paint = (s, now) => {
   const wet = !far && cond.rain > .05; V.rain.visible = wet; if (wet) { V.rain.geometry.setDrawRange(0, Math.round(V.rainN * clamp(.25 + cond.rain / 6, 0, 1) * (level > 2 ? .5 : 1) / 6) * 6); V.rainU.uClock.value = U.uTime.value; V.rainU.uForce.value = clamp(.4 + cond.rain / 8, 0, 1); const p = pose[id], f = a.kind === 'chase' || a.kind === 'follow' ? p.v : 0; V.rainU.uMove.value.set(p.tx * f, 0, -p.ty * f); }
   V.line.visible = far; if (far) V.lineU.uW.value = Math.max(6, a.dist * (V.portrait ? .0021 : .0013)); const trail = far ? a.dist * .0021 : playback > 2.5 ? Math.max(.7, a.dist * .0022) : 0; V.draw(s, cam.position, playback, { trail, far, pick: id });
   V.trees(cam.position, STEPS[level][1]); cam.updateMatrixWorld(); focus.set(pose[id].x, pose[id].h, -pose[id].y); if (a.kind === 'static' && V.spot.pit || focus.distanceTo(cam.position) > 260) focus.copy(cam.position); V.shadows(gl, focus, STEPS[level][1]); gl.render(V.scene, cam); tags(a, id);
+  V.hear(s, cam, { playing, playback, far: far || a.kind === 'air', rain: cond.rain, id, kind: a.kind, cut: jump || cutFrom !== V.cuts }, dt); cutFrom = V.cuts;
 };
 let drawn = 0, prevDraw = 0, frames = 0;
 F.onFrame(s => { S = s; if (!ready) return; const now = performance.now(); if (now - drawn < 13.2) { need = now + 30; return; } if (F.playing) watch(now - prevDraw); prevDraw = drawn = now; paint(s, now); frames++; if (now - hudAt > 220 && frames > 3 || !F.playing) { frames = 0; hud(s, now); } });
@@ -101,7 +102,7 @@ const tc = $('#seek canvas'), tx = tc.getContext('2d'); let wetLog = null, tlKey
 const timeline = (s, id) => { const w = tc.clientWidth, d = Math.min(2, devicePixelRatio || 1), key = [w, id, s.events.length, Math.round(s.time / F.duration * w)].join(); if (key === tlKey || !w) return; tlKey = key; if (tc.width !== Math.round(w * d)) { tc.width = w * d; tc.height = 20 * d; } tx.setTransform(d, 0, 0, d, 0, 0); tx.clearRect(0, 0, w, 20); const X = t => 3 + t / F.duration * (w - 6); tx.fillStyle = 'rgba(226,236,222,.2)'; tx.fillRect(3, 7, w - 6, 6); tx.fillStyle = '#e2ece0'; tx.fillRect(3, 7, X(s.time) - 3, 6);
   wetLog ??= Array.from({ length: 241 }, (_, i) => Math.max(...F.at(i / 240 * F.duration).weather.wet)); tx.fillStyle = '#4aa8ee'; for (let i = 0; i < 240; i++) { const t = i / 240 * F.duration; if (t < s.time && wetLog[i] > 12) tx.fillRect(X(t), 7, Math.min((w - 6) / 240 + .6, X(s.time) - X(t)), 6); }
   let from = null; tx.fillStyle = '#ffb92e'; for (const e of s.events) { if (e.type === 'caution') from = e.time; if (e.type === 'green' && from != null) { tx.fillRect(X(from), 4, Math.max(2, X(e.time) - X(from)), 12); from = null; } } if (from != null) tx.fillRect(X(from), 4, Math.max(2, X(s.time) - X(from)), 12); tx.fillStyle = '#fff'; for (const e of s.events) if (e.type === 'pit' && e.car === id) tx.fillRect(X(e.time) - 1, 0, 2, 20); };
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); document.activeElement?.blur?.(); } else if (k >= '1' && k <= '5') mode(cams[k - 1].k); else if ((k === 'ArrowLeft' || k === 'ArrowRight') && e.target !== seek) go(F.time + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 60 : 10)); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); document.activeElement?.blur?.(); } else if (k === 'm' || k === 'M') { if (!e.repeat) V.toggleSound(); } else if (k >= '1' && k <= '5') mode(cams[k - 1].k); else if ((k === 'ArrowLeft' || k === 'ArrowRight') && e.target !== seek) go(F.time + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 60 : 10)); });
 addEventListener('keyup', e => { if (e.key === ' ' && e.target.tagName === 'BUTTON') e.preventDefault(); });
 // in the picture: tap a car to pick it, drag to look around, wheel or pinch to zoom, double tap to reset
 const ptr = new Map(); let start = null, pinch = 0, lastTap = 0;

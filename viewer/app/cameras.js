@@ -66,7 +66,7 @@ let prev = null, blend = null, last = '';
 V.aim = (s, cam, dt, playback, snap) => {
   const now = V.now; if (V.mode === 'tv') { direct(s, playback, snap || tv.reset); tv.reset = false; }
   const id = V.subject(), fast = playback > 2.5; let kind = V.mode === 'tv' ? tv.kind : V.mode; if (fast && (kind === 'side' || kind === 'chase' || kind === 'heli' || kind === 'follow')) kind = 'air'; if (!fast && kind === 'air') { tv.since = -99; direct(s, playback, true); kind = tv.kind; }
-  const tag = V.mode + kind + (kind === 'static' ? V.spot.name + V.spot.at : ''), hard = snap || tv.cut; tv.cut = false;
+  const tag = V.mode + kind + (kind === 'static' ? V.spot.name + V.spot.at : ''), hard = snap || tv.cut || last !== tag && !last.startsWith(V.mode); tv.cut = false; if (hard) V.cuts = (V.cuts || 0) + 1;
   const c = kind === 'heli' ? heli(id, dt, now, snap) : kind === 'follow' || kind === 'chase' ? chase(id, dt, snap, playback) : kind === 'static' ? trackside(V.spot) : kind === 'side' ? side(dt, playback) : kind === 'circuit' ? circuit() : aerial(id, dt, playback, snap || (last !== tag && !last.endsWith('air')));
   // changing playback speed or the car glides; a new camera cuts
   if (prev && !hard && last && last !== tag && last.startsWith(V.mode) && kind !== 'static') blend = { t: now, pos: prev.pos.clone(), look: prev.look.clone(), fov: prev.fov }; if (hard || last !== tag && !last.startsWith(V.mode)) blend = null; last = tag;
